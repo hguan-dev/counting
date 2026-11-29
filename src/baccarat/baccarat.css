@@ -41,43 +41,137 @@
   font-size: 0.74rem;
 }
 
+/* ---- Red felt theme ---- */
+.app-shell.is-baccarat {
+  background:
+    radial-gradient(circle at 50% 36%, rgba(190, 56, 60, 0.5), transparent 46%),
+    linear-gradient(155deg, #861a24 0%, #5a0f17 50%, #2c070b 100%) !important;
+}
+
+.app-shell.is-baccarat .bankroll-panel,
+.app-shell.is-baccarat .session-panel .reload-panel,
+.app-shell.is-baccarat .bac-count-panel {
+  background: linear-gradient(180deg, rgba(48, 13, 17, 0.94), rgba(22, 6, 8, 0.96));
+}
+
+.app-shell.is-baccarat .game-controls {
+  background: linear-gradient(180deg, rgba(54, 15, 19, 0.96), rgba(22, 6, 8, 0.97)) !important;
+}
+
+.app-shell.is-baccarat .topbar-button {
+  background: rgba(30, 8, 10, 0.55);
+}
+
+.app-shell.is-baccarat .topbar-button.is-featured {
+  background: rgba(232, 197, 106, 0.14);
+}
+
+.app-shell.is-baccarat .topbar-button.is-on,
+.app-shell.is-baccarat .game-switch button.is-selected,
+.bac-drawer .game-switch button.is-selected {
+  border-color: rgba(232, 197, 106, 0.6);
+  background: linear-gradient(180deg, #f0d58a, #c9a24a);
+  color: #2a1405;
+}
+
+.app-shell.is-baccarat .game-switch {
+  background: rgba(30, 8, 10, 0.6);
+}
+
+.app-shell.is-baccarat .deal-button {
+  border-color: rgba(255, 236, 170, 0.7);
+  background: linear-gradient(180deg, #f6dc8a, #c9992f);
+  color: #2a1405;
+}
+
+.study-drawer.bac-drawer {
+  background:
+    radial-gradient(circle at 100% 0, rgba(160, 40, 46, 0.3), transparent 38%),
+    #1a0809;
+}
+
 /* ---- Baccarat board ---- */
 .game-board.is-baccarat {
-  padding: 1.5rem 2.4rem 6.1rem;
-  border-radius: 180px 180px 22px 22px / 70px 70px 22px 22px;
+  padding: 1.5rem 2.4rem 6rem;
+  border-color: rgba(232, 197, 106, 0.5);
+  border-radius: 200px 200px 24px 24px / 80px 80px 24px 24px;
+  background:
+    radial-gradient(circle at 50% 20%, rgba(222, 78, 76, 0.5), transparent 60%),
+    radial-gradient(circle at 50% 110%, rgba(0, 0, 0, 0.42), transparent 60%),
+    linear-gradient(180deg, #a5222c, #6b111a);
   align-content: center;
-  gap: 0.9rem !important;
+  box-shadow:
+    inset 0 0 90px rgba(0, 0, 0, 0.28),
+    inset 0 2px 8px rgba(255, 255, 255, 0.06),
+    0 0 0 4px #2b1410,
+    0 0 0 10px #160a08,
+    0 0 0 11px rgba(232, 197, 106, 0.35),
+    0 30px 70px rgba(0, 0, 0, 0.45);
 }
 
-.bac-hands {
-  position: relative;
+.bac-table {
   display: grid;
-  width: min(560px, 100%);
+  width: min(940px, calc(100% - 170px));
   margin: 0 auto;
-  align-items: start;
-  grid-template-columns: 1fr 1fr;
-  column-gap: 9.5rem;
+  align-items: stretch;
+  grid-template-columns: minmax(150px, 1fr) minmax(0, 480px) minmax(150px, 1fr);
+  gap: 1.5rem;
 }
 
-.bac-hand {
+.bac-side {
   display: flex;
   min-width: 0;
   align-items: center;
   flex-direction: column;
+  justify-content: space-between;
+  gap: 0.7rem;
 }
 
-.bac-hand .zone-label {
-  margin-bottom: 0.5rem;
-  transition: border-color 200ms ease, box-shadow 200ms ease;
+.bac-hand {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
 }
 
-.bac-hand.is-winner .zone-label {
-  border-color: rgba(232, 197, 106, 0.85);
-  box-shadow: 0 0 18px rgba(232, 197, 106, 0.35);
+.bac-hand-label {
+  display: flex;
+  min-height: 34px;
+  margin-bottom: 0.45rem;
+  align-items: center;
+  gap: 0.55rem;
 }
 
-.bac-hand.is-winner .zone-label strong {
-  color: #fff3c4;
+.bac-hand-label span {
+  color: #fbeed2;
+  font-family: var(--display);
+  font-size: 1.3rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.bac-hand-label strong {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid rgba(232, 197, 106, 0.7);
+  border-radius: 50%;
+  background: rgba(30, 6, 8, 0.45);
+  color: var(--gold-soft);
+  font-size: 1.1rem;
+  place-items: center;
+  transition: background 220ms ease, color 220ms ease;
+}
+
+.bac-hand-label strong:empty {
+  border-style: dashed;
+  opacity: 0.45;
+}
+
+.bac-side.is-winner .bac-hand-label strong {
+  border-color: #fff1b8;
+  background: linear-gradient(180deg, #f6dc8a, #c9992f);
+  color: #2a1405;
+  box-shadow: 0 0 20px rgba(246, 220, 138, 0.55);
 }
 
 .bac-cards {
@@ -91,163 +185,302 @@
 .bac-card-slot {
   width: 69px;
   aspect-ratio: 5 / 7;
-  border: 1.5px dashed rgba(232, 197, 106, 0.25);
+  border: 1.5px dashed rgba(251, 238, 210, 0.3);
   border-radius: 6px;
 }
 
-.bac-verdict {
-  position: absolute;
-  top: 50%;
-  left: 50%;
+.bac-centre {
   display: flex;
-  width: 9rem;
-  align-items: center;
+  min-width: 0;
   flex-direction: column;
-  gap: 0.1rem;
+  gap: 0.5rem;
+}
+
+.bac-verdict {
+  display: flex;
+  min-height: 2.3rem;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.2rem 0.75rem;
   text-align: center;
-  transform: translate(-50%, -42%);
 }
 
 .bac-verdict strong {
-  color: var(--gold-soft);
+  color: #fff5dc;
   font-family: var(--display);
-  font-size: 1.12rem;
+  font-size: 1.3rem;
   font-weight: 500;
   line-height: 1.15;
 }
 
 .bac-verdict span {
-  color: var(--muted);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  color: rgba(251, 238, 210, 0.75);
+  font-family: var(--display);
+  font-size: 1.05rem;
+  font-style: italic;
 }
 
 .bac-verdict em {
-  color: #ffd66b;
-  font-size: 0.74rem;
+  color: #ffe08a;
+  font-size: 0.92rem;
   font-style: normal;
-  font-weight: 800;
+  font-weight: 700;
 }
 
-.bac-verdict b {
-  font-size: 0.95rem;
+.bac-verdict b,
+.bac-spot-result {
+  padding: 0.08rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(22, 6, 8, 0.82);
+  font-size: 0.86rem;
+  font-weight: 800;
+  white-space: nowrap;
 }
 
 .is-baccarat .is-positive,
-.bac-guide .is-positive { color: #7cf0ab; }
+.bac-drawer .is-positive { color: #7cf0ab; }
 .is-baccarat .is-negative,
-.bac-guide .is-negative { color: #ff9c8f; }
+.bac-drawer .is-negative { color: #ff9c8f; }
 
-/* ---- Betting layout ---- */
-.bac-layout {
+/* ---- The five treasures ---- */
+.bac-treasures {
+  --medal: 128px;
+  position: relative;
   display: grid;
-  width: min(760px, 100%);
-  margin: 0 auto;
-  gap: 0.5rem;
+  padding: 5px;
+  border-radius: 24px;
+  background: rgba(30, 6, 8, 0.6);
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  box-shadow: 0 0 0 1.5px rgba(232, 197, 106, 0.65), 0 16px 30px rgba(0, 0, 0, 0.32);
 }
-
-.bac-row {
-  display: grid;
-  gap: 0.5rem;
-}
-
-.bac-row.is-side { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.bac-row.is-main { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 .bac-spot {
   position: relative;
   display: flex;
   min-width: 0;
-  min-height: 80px;
-  padding: 0.42rem 0.3rem 0.4rem;
-  border: 1.5px solid rgba(232, 197, 106, 0.34);
-  border-radius: 12px;
-  background: rgba(2, 31, 19, 0.42);
-  color: var(--cream);
-  align-items: center;
-  flex-direction: column;
-  gap: 0.12rem;
+  border: 0;
+  color: #2a1405;
   cursor: pointer;
-  text-align: center;
-  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+  flex-direction: column;
+  gap: 0.3rem;
+  transition: box-shadow 160ms ease, filter 260ms ease, transform 160ms ease;
 }
 
-.bac-spot.is-main {
-  min-height: 66px;
+.bac-treasures .bac-spot {
+  min-height: 96px;
+  padding: 0.55rem 0.75rem;
+  justify-content: space-between;
 }
 
-.bac-spot.is-selected {
-  border-color: var(--gold-soft);
-  background: rgba(232, 197, 106, 0.1);
-  box-shadow: 0 0 0 2px rgba(232, 197, 106, 0.2);
+.bac-spot-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
 }
-
-.bac-spot.is-counted::before {
-  position: absolute;
-  top: 6px;
-  left: 7px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #6ee799;
-  box-shadow: 0 0 8px rgba(110, 231, 153, 0.8);
-  content: "";
-}
-
-.bac-spot.is-hit {
-  border-color: #ffd66b;
-  box-shadow: 0 0 20px rgba(255, 214, 107, 0.4);
-}
-
-.bac-spot.is-win { background: rgba(46, 204, 113, 0.16); }
-.bac-spot.is-loss { background: rgba(231, 76, 60, 0.12); }
 
 .bac-spot-name {
   font-family: var(--display);
-  font-size: 0.92rem;
-  font-weight: 500;
+  font-size: 1.16rem;
+  font-weight: 700;
   line-height: 1.1;
   white-space: nowrap;
 }
 
-.bac-spot.is-player .bac-spot-name { color: #9fc7ff; }
-.bac-spot.is-banker .bac-spot-name { color: #ffa99c; }
-.bac-spot.is-tie .bac-spot-name { color: #a6f0c0; }
+.bac-spot-rule {
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.2;
+  opacity: 0.82;
+}
 
 .bac-spot-pays {
-  color: rgba(244, 221, 154, 0.78);
-  font-size: 0.6rem;
+  font-size: 0.74rem;
   font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  line-height: 1.2;
 }
 
-.bac-spot-count {
+.bac-spot-stake {
+  display: flex;
+  min-height: 26px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.bac-spot.is-fortune7 {
+  border-radius: 20px 6px 6px 6px;
+  background: linear-gradient(160deg, #f8d564, #dfa32a);
+}
+
+.bac-spot.is-golden8 {
+  border-radius: 6px 20px 6px 6px;
+  background: linear-gradient(200deg, #9bd676, #4c9842);
+}
+
+.bac-spot.is-heavenly9 {
+  border-radius: 6px 6px 6px 20px;
+  background: linear-gradient(20deg, #b3e2f6, #6cb4db);
+  flex-direction: column-reverse;
+}
+
+.bac-spot.is-blazing7 {
+  border-radius: 6px 6px 20px 6px;
+  background: linear-gradient(340deg, #ec5d3d, #b62821);
+  color: #fff3dc;
+  flex-direction: column-reverse;
+}
+
+.bac-spot.is-golden8,
+.bac-spot.is-blazing7 {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.bac-spot.is-golden8 .bac-spot-stake,
+.bac-spot.is-blazing7 .bac-spot-stake {
+  flex-direction: row-reverse;
+}
+
+/* Keep copy clear of the medallion in the middle. */
+.bac-treasures .bac-spot .bac-spot-rule,
+.bac-treasures .bac-spot .bac-spot-pays {
+  max-width: calc(100% - var(--medal) / 2 + 0.6rem);
+}
+
+.bac-spot.is-golden8 .bac-spot-rule,
+.bac-spot.is-golden8 .bac-spot-pays,
+.bac-spot.is-blazing7 .bac-spot-rule,
+.bac-spot.is-blazing7 .bac-spot-pays {
+  align-self: flex-end;
+}
+
+.bac-treasures .bac-spot.is-coverAll {
   position: absolute;
-  bottom: 5px;
-  left: 7px;
-  color: var(--muted);
-  font-size: 0.58rem;
-  font-weight: 800;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: var(--medal);
+  height: var(--medal);
+  min-height: 0;
+  padding: 0.3rem;
+  border: 3px solid #8a1717;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 28%, #fff4c4, #f1c44d 46%, #b77d1c 100%);
+  color: #6b0e11;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 3px #f6dc8a, 0 0 0 4.5px rgba(30, 6, 8, 0.7), 0 10px 20px rgba(0, 0, 0, 0.45);
 }
 
-.bac-spot-count.is-go { color: #7cf0ab; }
+.bac-spot.is-coverAll .bac-spot-copy { align-items: center; }
+.bac-spot.is-coverAll .bac-spot-name { font-size: 1.02rem; }
+.bac-spot.is-coverAll .bac-spot-rule { display: none; }
+.bac-spot.is-coverAll .bac-spot-pays { max-width: none; font-size: 0.66rem; }
+.bac-spot.is-coverAll .bac-spot-stake { justify-content: center; gap: 0.2rem; }
+
+/* The count tag and the result ride the rim so the face stays readable. */
+.bac-spot.is-coverAll .bac-spot-count,
+.bac-spot.is-coverAll .bac-spot-result {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.bac-spot.is-coverAll .bac-spot-count { top: -9px; }
+.bac-spot.is-coverAll .bac-spot-result { bottom: -10px; }
+
+/* Player and Banker */
+.bac-spot.is-player,
+.bac-spot.is-banker {
+  width: min(220px, 100%);
+  padding: 0.45rem 0.8rem;
+  border: 1.5px solid rgba(232, 197, 106, 0.6);
+  border-radius: 14px;
+  background: rgba(30, 6, 8, 0.32);
+  color: #fbeed2;
+  align-items: center;
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.bac-spot.is-player .bac-spot-name,
+.bac-spot.is-banker .bac-spot-name {
+  font-size: 1.02rem;
+  font-weight: 500;
+}
+
+.bac-spot.is-player .bac-spot-pays,
+.bac-spot.is-banker .bac-spot-pays {
+  color: rgba(244, 221, 154, 0.85);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.bac-spot.is-player .bac-spot-stake,
+.bac-spot.is-banker .bac-spot-stake {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  justify-content: center;
+}
+
+/* States */
+.bac-spot.is-selected {
+  box-shadow: inset 0 0 0 3px #fff8e1, 0 0 0 2px rgba(255, 248, 225, 0.45);
+}
+
+.bac-treasures .bac-spot.is-coverAll.is-selected {
+  box-shadow: 0 0 0 4px #fff8e1, 0 0 0 6px rgba(30, 6, 8, 0.7), 0 10px 20px rgba(0, 0, 0, 0.45);
+}
+
+.bac-spot.is-player.is-selected,
+.bac-spot.is-banker.is-selected {
+  border-color: #fff8e1;
+  background: rgba(30, 6, 8, 0.5);
+  box-shadow: 0 0 0 2px rgba(255, 248, 225, 0.35);
+}
+
+.bac-treasures .bac-spot.is-miss {
+  filter: saturate(0.5) brightness(0.68);
+}
+
+.bac-spot.is-hit {
+  z-index: 1;
+  animation: bacHit 900ms ease-out 2;
+}
+
+.bac-treasures .bac-spot.is-coverAll.is-hit {
+  z-index: 2;
+}
+
+.bac-spot.is-player.is-hit,
+.bac-spot.is-banker.is-hit {
+  border-color: #fff1b8;
+  background: rgba(232, 197, 106, 0.22);
+}
+
+@keyframes bacHit {
+  0% { box-shadow: 0 0 0 0 rgba(255, 241, 184, 0.95); }
+  100% { box-shadow: 0 0 0 16px rgba(255, 241, 184, 0); }
+}
 
 .bac-chip {
   display: inline-flex;
   min-width: 46px;
   min-height: 24px;
-  margin-top: auto;
-  padding: 0.1rem 0.5rem;
+  padding: 0.08rem 0.5rem;
   border: 2px dashed #fff;
   border-radius: 999px;
   background: var(--chip-color);
   color: #fff;
   align-items: center;
   justify-content: center;
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   font-weight: 800;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6);
   box-shadow: 0 3px 5px rgba(0, 0, 0, 0.4), inset 0 -2px 3px rgba(0, 0, 0, 0.3);
@@ -256,31 +489,44 @@
 .bac-chip:disabled { opacity: 1; cursor: default; }
 
 .bac-chip.is-empty {
-  border: 1.5px dashed rgba(232, 197, 106, 0.22);
+  border: 1.5px dashed currentColor;
   background: transparent;
   box-shadow: none;
+  opacity: 0.38;
 }
 
-.bac-spot-result {
-  position: absolute;
-  right: 6px;
-  bottom: 5px;
-  font-size: 0.66rem;
+.bac-spot-count {
+  padding: 0.08rem 0.42rem;
+  border-radius: 999px;
+  background: rgba(22, 6, 8, 0.72);
+  color: #f3e6cd;
+  font-size: 0.68rem;
   font-weight: 800;
+  white-space: nowrap;
+}
+
+.bac-spot-count.is-go {
+  background: #0d6b3a;
+  color: #e6ffef;
 }
 
 .bac-spot.is-win .bac-spot-result { color: #7cf0ab; }
 .bac-spot.is-loss .bac-spot-result { color: #ff9c8f; }
-.bac-spot.is-push .bac-spot-result { color: var(--muted); }
+.bac-spot.is-push .bac-spot-result { color: #e9dcc3; }
+.bac-spot-result { font-size: 0.74rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bac-spot.is-hit { animation: none; box-shadow: 0 0 0 4px #fff1b8; }
+}
 
 /* ---- Count panel ---- */
 .bac-count-panel {
+  flex-shrink: 0;
   width: min(760px, 100%);
   margin: 0.7rem auto 0;
   padding: 0.3rem 0.8rem 0.45rem;
   border: 1px solid rgba(232, 197, 106, 0.25);
   border-radius: 12px;
-  background: rgba(3, 27, 17, 0.86);
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.2);
 }
 
@@ -419,19 +665,9 @@
 
 .bac-modes button.is-selected,
 .bac-guide-toggle.is-selected {
-  border-color: rgba(110, 231, 153, 0.5);
-  background: rgba(110, 231, 153, 0.13);
-  color: #b7f2cc;
-}
-
-.bac-modes button.bac-quiz {
-  border-color: rgba(232, 197, 106, 0.42);
-  background: rgba(232, 197, 106, 0.1);
-  color: var(--gold-soft);
-}
-
-.bac-modes button.bac-quiz:disabled {
-  opacity: 0.4;
+  border-color: rgba(232, 197, 106, 0.7);
+  background: rgba(232, 197, 106, 0.2);
+  color: #ffe9ae;
 }
 
 .bac-clear {
@@ -448,55 +684,6 @@
 .bac-controls .deal-button:disabled {
   opacity: 0.45;
 }
-
-/* ---- Count check ---- */
-.bac-check-list {
-  display: grid;
-  margin: 0.9rem 0 1.1rem;
-  gap: 0.55rem;
-}
-
-.bac-check-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.9rem;
-}
-
-.bac-check-row > span:first-child {
-  display: flex;
-  flex-direction: column;
-  text-align: left;
-}
-
-.bac-check-row strong { color: var(--cream); font-size: 0.95rem; }
-.bac-check-row small { color: var(--muted); font-size: 0.68rem; }
-
-.bac-check-row .count-drill-input {
-  margin: 0;
-}
-
-.bac-check-row .count-drill-input input {
-  width: 84px;
-}
-
-.bac-check-row.is-result {
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-}
-
-.bac-check-row.is-correct { border-color: rgba(110, 231, 153, 0.5); }
-.bac-check-row.is-missed { border-color: rgba(255, 123, 107, 0.5); }
-
-.bac-check-answer {
-  display: flex;
-  align-items: baseline;
-  gap: 0.7rem;
-}
-
-.bac-check-answer em { color: var(--muted); font-size: 0.78rem; font-style: normal; }
-.bac-check-answer b { color: var(--gold-soft); font-size: 1.3rem; }
 
 /* ---- Count guide ---- */
 .settings-drawer.bac-guide {
@@ -665,68 +852,69 @@
 @media (max-width: 760px) {
   .game-board.is-baccarat {
     min-height: 0;
-    padding: 0.9rem 0.5rem 4.6rem;
+    padding: 0.8rem 0.45rem 4.5rem;
     border-radius: 26px 26px 16px 16px;
-    gap: 0.6rem !important;
+    gap: 0.5rem !important;
   }
 
   .game-board.is-baccarat .shoe-tray,
   .game-board.is-baccarat .dealer-shoe {
-    top: 0.55rem;
-    transform: scale(0.62);
+    top: 0.5rem;
+    transform: scale(0.6);
     transform-origin: top center;
   }
 
-  .game-board.is-baccarat .shoe-tray { left: 0.1rem; }
-  .game-board.is-baccarat .dealer-shoe { right: 0; }
+  .game-board.is-baccarat .shoe-tray { left: 0; }
+  .game-board.is-baccarat .dealer-shoe { right: -0.1rem; }
 
-  .bac-hands {
-    width: calc(100% - 96px);
-    column-gap: 0.4rem;
-    padding-bottom: 3.3rem;
-  }
-
-  .bac-cards {
-    min-height: 70px;
-  }
-
-  .bac-cards .playing-card + .playing-card {
-    margin-left: -22px;
-  }
-
-  .bac-card-slot {
-    width: 50px;
-  }
-
-  .bac-verdict {
-    top: auto;
-    bottom: 0;
+  .bac-table {
     width: 100%;
-    min-height: 3rem;
-    justify-content: center;
-    transform: translate(-50%, 0);
+    grid-template-areas:
+      "player banker"
+      "centre centre";
+    grid-template-columns: 1fr 1fr;
+    gap: 0.45rem 0.4rem;
   }
 
-  .bac-verdict strong { font-size: 1rem; }
+  .bac-side.is-player { grid-area: player; padding-left: 40px; }
+  .bac-side.is-banker { grid-area: banker; padding-right: 40px; }
+  .bac-centre { grid-area: centre; gap: 0.35rem; }
+  .bac-side { gap: 0.4rem; }
 
-  .bac-row,
-  .bac-layout {
-    gap: 0.3rem;
+  .bac-hand-label { min-height: 28px; margin-bottom: 0.3rem; }
+  .bac-hand-label span { font-size: 1.05rem; }
+  .bac-hand-label strong { width: 28px; height: 28px; font-size: 0.95rem; }
+
+  .bac-cards { min-height: 70px; }
+  .bac-cards .playing-card + .playing-card { margin-left: -22px; }
+  .bac-card-slot { width: 50px; }
+
+  .bac-verdict { min-height: 1.9rem; }
+  .bac-verdict strong { font-size: 1.05rem; }
+  .bac-verdict span { font-size: 0.92rem; }
+  .bac-verdict em { font-size: 0.8rem; }
+
+  .bac-treasures { --medal: 98px; }
+  .bac-treasures .bac-spot { min-height: 88px; padding: 0.4rem 0.55rem; }
+  .bac-spot-name { font-size: 1rem; }
+  .bac-spot-rule { font-size: 0.64rem; }
+  .bac-spot-pays { font-size: 0.66rem; }
+  .bac-spot.is-coverAll .bac-spot-name { font-size: 0.86rem; }
+  .bac-spot.is-coverAll .bac-spot-pays { font-size: 0.58rem; }
+  .bac-chip { min-width: 38px; min-height: 22px; padding: 0.05rem 0.35rem; font-size: 0.66rem; }
+  .bac-spot-count { font-size: 0.6rem; }
+
+  .bac-spot.is-player,
+  .bac-spot.is-banker {
+    width: 100%;
+    padding: 0.3rem 0.5rem;
+    border-radius: 11px;
   }
 
-  .bac-spot {
-    min-height: 74px;
-    padding: 0.4rem 0.1rem 0.3rem;
-    border-radius: 9px;
-  }
-
-  .bac-spot.is-main { min-height: 62px; }
-  .bac-spot-name { font-size: 0.72rem; }
-  .bac-spot.is-main .bac-spot-name { font-size: 0.9rem; }
-  .bac-spot-pays { font-size: 0.5rem; letter-spacing: 0.02em; }
-  .bac-spot-count { position: static; font-size: 0.54rem; }
-  .bac-spot-result { position: static; font-size: 0.6rem; }
-  .bac-chip { min-width: 38px; min-height: 22px; padding: 0.05rem 0.3rem; font-size: 0.64rem; }
+  .bac-spot.is-player .bac-spot-name,
+  .bac-spot.is-banker .bac-spot-name { font-size: 0.9rem; }
+  .bac-spot.is-player .bac-spot-pays,
+  .bac-spot.is-banker .bac-spot-pays { font-size: 0.56rem; }
 
   .bac-count-panel {
     margin-top: 0;
@@ -735,36 +923,27 @@
   }
 
   .bac-count-panel table { font-size: 0.74rem; }
+  .bac-count-panel tbody th small { display: none; }
+  .bac-count-panel .bac-count-foot { margin-top: 0.15rem; padding-top: 0.2rem; }
   .bac-count-panel .is-optional { display: none; }
-  .bac-spot.is-counted::before { top: 3px; left: 4px; width: 5px; height: 5px; }
   .bac-count-panel th,
   .bac-count-panel td { padding: 0.25rem 0.28rem; }
   .bac-count-foot { flex-wrap: wrap; gap: 0.3rem 0.8rem; font-size: 0.58rem; }
 
-  .bac-controls {
-    flex-wrap: wrap;
-  }
-
-  .bac-modes {
-    flex: 1 1 100%;
-  }
+  .bac-controls { flex-wrap: wrap; }
+  .bac-modes { flex: 1 1 100%; }
 
   .bac-modes > div {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 0.2rem;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.25rem;
   }
 
   .bac-modes button {
-    padding: 0.3rem 0.05rem;
-    font-size: 0.56rem;
+    padding: 0.3rem 0.1rem;
+    font-size: 0.62rem;
   }
 
-  .bac-controls .deal-button {
-    flex: 1;
-  }
-
-  .settings-drawer.bac-guide {
-    width: 100%;
-  }
+  .bac-controls .deal-button { flex: 1; }
+  .settings-drawer.bac-guide { width: 100%; }
 }

@@ -77,8 +77,6 @@ export function BaccaratSettings({
   dealMs,
   dealSpeeds,
   onDealMsChange,
-  checkAtShuffle,
-  onCheckAtShuffleChange,
   showExact,
   onShowExactChange,
   soundEnabled,
@@ -93,7 +91,7 @@ export function BaccaratSettings({
   return (
     <>
       <div className="drawer-overlay" onClick={onClose} aria-hidden="true" />
-      <aside className="study-drawer settings-drawer" role="dialog" aria-modal="true" aria-label="Settings">
+      <aside className="study-drawer settings-drawer bac-drawer" role="dialog" aria-modal="true" aria-label="Settings">
         <div className="study-header">
           <h2>Settings</h2>
           <button className="icon-button" onClick={onClose} aria-label="Close settings">✕</button>
@@ -113,7 +111,7 @@ export function BaccaratSettings({
               <div><span>Coups</span><strong>{stats.coups}</strong></div>
               <div><span>Bet calls</span><strong>{stats.accuracy === null ? '—' : `${stats.accuracy}%`}</strong></div>
               <div><span>Buy-ins</span><strong>${Math.round(stats.buyIns).toLocaleString()}</strong></div>
-              <div><span>Count checks</span><strong>{stats.checkExact}/{stats.checkAttempts}</strong></div>
+              <div><span>Calls missed</span><strong>{stats.missed}</strong></div>
             </div>
             {!confirmReset ? (
               <button className="settings-export is-danger" onClick={() => setConfirmReset(true)} disabled={locked}>
@@ -179,12 +177,6 @@ export function BaccaratSettings({
               onChange={onDealMsChange}
             />
             <Toggle
-              label="Count check at the shuffle"
-              description="Asks for the running count of every count in play before each new shoe."
-              checked={checkAtShuffle}
-              onChange={onCheckAtShuffleChange}
-            />
-            <Toggle
               label="Exact edge beside the count"
               description="Shows the true edge worked out from every unseen card, next to what the count says."
               checked={showExact}
@@ -224,7 +216,7 @@ export function BaccaratGuide({
   return (
     <>
       <div className="drawer-overlay" onClick={onClose} aria-hidden="true" />
-      <aside className="study-drawer settings-drawer bac-guide" role="dialog" aria-modal="true" aria-label="Count guide">
+      <aside className="study-drawer settings-drawer bac-drawer bac-guide" role="dialog" aria-modal="true" aria-label="Count guide">
         <div className="study-header">
           <h2>Count guide</h2>
           <button className="icon-button" onClick={onClose} aria-label="Close count guide">✕</button>
@@ -318,7 +310,7 @@ export function BaccaratGuide({
                 <div className="bac-guide-head">
                   <button type="button" className="bac-guide-title" aria-expanded={isOpen} onClick={() => setOpenBet(isOpen ? null : bet.id)}>
                     <h3>{bet.name}</h3>
-                    <span>{bet.rule} · pays {bet.pays(rules)}</span>
+                    <span>{bet.rule}. Pays {bet.pays(rules)}.</span>
                   </button>
                   <button
                     type="button"

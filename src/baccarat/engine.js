@@ -121,17 +121,18 @@ export const settleWager = (wagerId, coup, rules = DEFAULT_BACCARAT_RULES) => {
 };
 
 export const SIDE_BETS = [
-  { id: 'fortune7', name: 'Fortune 7', short: 'F7', pays: () => '40 to 1', rule: 'Banker wins with a three-card 7' },
-  { id: 'golden8', name: 'Golden 8', short: 'G8', pays: () => '25 to 1', rule: 'Player wins with a three-card 8' },
-  { id: 'heavenly9', name: 'Heavenly 9', short: 'H9', pays: () => '10 · 75 to 1', rule: 'A three-card 9 on either side, 75 to 1 on both' },
-  { id: 'blazing7', name: 'Blazing 7s', short: 'B7', pays: rules => `${rules.blazingTwoCardPays} · 200 to 1`, rule: 'Both sides total 7 with two cards each, 200 to 1 with three each' },
-  { id: 'coverAll', name: 'Cover All', short: 'CA', pays: () => '6 to 1', rule: 'Any of the four treasures wins' },
+  { id: 'fortune7', name: 'Fortune 7', short: 'F7', pays: () => '40 to 1', rule: 'Banker wins with a 3-card 7' },
+  { id: 'golden8', name: 'Golden 8', short: 'G8', pays: () => '25 to 1', rule: 'Player wins with a 3-card 8' },
+  { id: 'heavenly9', name: 'Heavenly 9', short: 'H9', pays: () => '10 to 1, both 75 to 1', rule: 'Player or Banker has a 3-card 9' },
+  { id: 'blazing7', name: 'Blazing 7s', short: 'B7', pays: rules => `${rules.blazingTwoCardPays} to 1, 3-card 200 to 1`, rule: 'Both have a 7 on the same number of cards' },
+  { id: 'coverAll', name: 'Cover All', short: 'CA', pays: () => '6 to 1', rule: 'Any treasure wins' },
 ];
 
+// Tie is settled by the engine but is not offered at this table: no count
+// here ever makes it a bet.
 export const MAIN_BETS = [
   { id: 'player', name: 'Player', pays: () => '1 to 1' },
-  { id: 'tie', name: 'Tie', pays: () => `${TIE_PAYS} to 1` },
-  { id: 'banker', name: 'Banker', pays: rules => (rules.commissionFree ? '1 to 1 · 3-card 7 pushes' : '0.95 to 1') },
+  { id: 'banker', name: 'Banker', pays: rules => (rules.commissionFree ? '1 to 1, 3-card 7 pushes' : '0.95 to 1') },
 ];
 
 export const SIDE_BET_IDS = SIDE_BETS.map(bet => bet.id);

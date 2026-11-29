@@ -7,7 +7,6 @@ import DealerShoe from '../components/DealerShoe';
 import ChipRack from '../components/ChipRack';
 import NumberField from '../components/NumberField';
 import useTableSounds from '../hooks/useTableSounds';
-import BaccaratCountCheck from './BaccaratCountCheck.jsx';
 import { BaccaratGuide, BaccaratSettings } from './BaccaratDrawers.jsx';
 import {
   dealCoup,
@@ -93,7 +92,7 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
     Number.isFinite(restored?.bankroll) && restored.bankroll >= 0 ? restored.bankroll : STARTING_BANKROLL
   ));
   const [buyIns, setBuyIns] = useState(() => (Number.isFinite(restored?.buyIns) ? restored.buyIns : 0));
-  const [bets, setBets] = useState(() => ({ ...EMPTY_BETS(), ...(restored?.bets || {}) }));
+  const [bets, setBets] = useState(() => Object.fromEntries(WAGER_IDS.map(id => [id, Number(restored?.bets?.[id]) || 0])));
   const [selectedSpot, setSelectedSpot] = useState(() => (
     WAGER_IDS.includes(restored?.selectedSpot) ? restored.selectedSpot : 'coverAll'
   ));
@@ -105,10 +104,9 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
   const [systemChoices, setSystemChoices] = useState(() => normalizeSystemChoices(restored?.systemChoices, rules.decks));
   const [ramp, setRamp] = useState(() => normalizeRamp(restored?.ramp));
   const [dealMs, setDealMs] = useState(() => (DEAL_SPEEDS_MS.includes(restored?.dealMs) ? restored.dealMs : DEFAULT_DEAL_MS));
-  const [checkAtShuffle, setCheckAtShuffle] = useState(() => restored?.checkAtShuffle !== false);
   const [showExact, setShowExact] = useState(() => restored?.showExact !== false);
   const [stats, setStats] = useState(() => ({
-    calls: 0, checkAttempts: 0, checkExact: 0, coups: 0, missed: 0, ...(restored?.stats || {}),
+    calls: 0, coups: 0, missed: 0, ...(restored?.stats || {}),
   }));
 
   const [gameState, setGameState] = useState('betting');
@@ -119,7 +117,6 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
   const [showSettings, setShowSettings] = useState(false);
   const [showReload, setShowReload] = useState(false);
   const [reloadAmount, setReloadAmount] = useState(5000);
-  const [countCheck, setCountCheck] = useState(null);
   const [notice, setNotice] = useState(null);
   const noticeTimerRef = useRef(null);
   const { playSound, setSoundEnabled, soundEnabled } = useTableSounds();
@@ -140,9 +137,9 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
   useEffect(() => {
     saveBaccaratState({
       bankroll: dealing && round ? bankroll + round.staked : bankroll,
-      bets, buyIns, checkAtShuffle, counting, dealMs, ramp, rules, selectedSpot, showExact, stats, systemChoices,
+      bets, buyIns, counting, dealMs, ramp, rules, selectedSpot, showExact, stats, systemChoices,
     });
-  }, [bankroll, bets, buyIns, checkAtShuffle, counting, dealing, dealMs, ramp, round, rules, selectedSpot, showExact, stats, systemChoices]);
+  }, [bankroll, bets, buyIns, counting, dealing, dealMs, ramp, round, rules, selectedSpot, showExact, stats, systemChoices]);
 
   // Every count in play, read off the cards turned over so far.
   const countViews = useMemo(() => SIDE_BETS.map((bet) => {
@@ -210,19 +207,10 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
     showNotice(`New shoe. Burn card ${opening.burn.card.value}${opening.burn.card.suit}, ${opening.burn.burned} burned face down.`);
   };
 
-  const checkPayload = () => activeCounts.map(view => ({
-    betId: view.bet.id,
-    name: view.bet.name,
-    running: view.running,
-    systemName: view.system.name,
-    trueCount: view.tc,
-  }));
-
   const deal = () => {
-    if (gameState !== 'betting' || countCheck) return;
+    if (gameState !== 'betting') return;
     if (shoeDone) {
-      if (checkAtShuffle && activeCounts.length > 0) setCountCheck({ counts: checkPayload(), reason: 'shuffle' });
-      else startNewShoe();
+      startNewShoe();
       return;
     }
     if (totalBet > bankroll) {
@@ -292,19 +280,6 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameState, round?.id, round?.shown]);
 
-  const resolveCountCheck = (result) => {
-    const reason = countCheck?.reason;
-    setCountCheck(null);
-    if (result) {
-      setStats(current => ({
-        ...current,
-        checkAttempts: current.checkAttempts + result.attempts,
-        checkExact: current.checkExact + result.exact,
-      }));
-    }
-    if (reason === 'shuffle') startNewShoe();
-  };
-
   const changeRules = (changes) => {
     if (gameState !== 'betting') return;
     const next = normalizeBaccaratRules({ ...rules, ...changes });
@@ -322,7 +297,7 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
     setBankroll(STARTING_BANKROLL);
     setBuyIns(0);
     setBets(EMPTY_BETS());
-    setStats({ calls: 0, checkAttempts: 0, checkExact: 0, coups: 0, missed: 0 });
+    setStats({ calls: 0, coups: 0, missed: 0 });
     startNewShoe();
   };
 
@@ -341,7 +316,7 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
   const keyRef = useRef(null);
   keyRef.current = (event) => {
     if (event.target instanceof HTMLElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName)) return;
-    if (event.metaKey || event.ctrlKey || event.altKey || countCheck || showGuide || showSettings) return;
+    if (event.metaKey || event.ctrlKey || event.altKey || showGuide || showSettings) return;
     const key = event.key.toLowerCase();
     if (key === 'c') setShowCount(current => !current);
     else if (key === ' ' || key === 'enter') {
@@ -368,7 +343,8 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
   const accuracy = stats.calls > 0 ? Math.round(((stats.calls - stats.missed) / stats.calls) * 100) : null;
   const totalCards = rules.decks * 52;
 
-  const renderSpot = (bet, index, isSide) => {
+  const renderSpot = (bet) => {
+    const isSide = SIDE_BET_IDS.includes(bet.id);
     const stake = dealing || settled ? (round?.bets[bet.id] || 0) : 0;
     const amount = bets[bet.id] || 0;
     const result = settled ? round.results[bet.id] : undefined;
@@ -380,8 +356,8 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
         key={bet.id}
         role="button"
         tabIndex={0}
-        data-bet-target={index}
-        className={`bac-spot ${isSide ? 'is-side' : `is-main is-${bet.id}`} ${selectedSpot === bet.id ? 'is-selected' : ''} ${outcome} ${hit ? 'is-hit' : ''} ${view?.active ? 'is-counted' : ''}`}
+        data-bet-target={WAGER_IDS.indexOf(bet.id)}
+        className={`bac-spot is-${bet.id} ${selectedSpot === bet.id ? 'is-selected' : ''} ${outcome} ${hit ? 'is-hit' : ''} ${settled && !hit ? 'is-miss' : ''}`}
         aria-pressed={selectedSpot === bet.id}
         aria-label={`${bet.name}, pays ${bet.pays(rules)}${amount ? `, $${money(amount)} wagered` : ''}`}
         onClick={() => setSelectedSpot(bet.id)}
@@ -389,34 +365,59 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
           if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); setSelectedSpot(bet.id); }
         }}
       >
-        <span className="bac-spot-name">{bet.name}</span>
-        <span className="bac-spot-pays">{bet.pays(rules)}</span>
-        {showCount && view?.active && (
-          <span className={`bac-spot-count ${view.playable ? 'is-go' : ''}`}>TC {formatCount(view.tc, 1)}</span>
-        )}
-        {amount > 0 ? (
-          <button
-            type="button"
-            className="bac-chip"
-            style={{ '--chip-color': chipColor(amount) }}
-            disabled={gameState !== 'betting'}
-            aria-label={`Remove the $${money(amount)} wager on ${bet.name}`}
-            title="Tap to take this wager back"
-            onClick={(event) => { event.stopPropagation(); setBet(bet.id, 0); }}
-          >
-            ${money(amount)}
-          </button>
-        ) : (
-          <span className="bac-chip is-empty" aria-hidden="true" />
-        )}
-        {result !== undefined && stake > 0 && (
-          <span className="bac-spot-result">{result === 0 ? 'Push' : signedMoney(result)}</span>
-        )}
+        <span className="bac-spot-copy">
+          <span className="bac-spot-name">{bet.name}</span>
+          {bet.rule && <span className="bac-spot-rule">{bet.rule}</span>}
+          <span className="bac-spot-pays">Pays {bet.pays(rules)}</span>
+        </span>
+        <span className="bac-spot-stake">
+          {showCount && view?.active && (
+            <span className={`bac-spot-count ${view.playable ? 'is-go' : ''}`}>
+              {view.playable ? 'Bet' : 'Wait'} {formatCount(view.tc, 1)}
+            </span>
+          )}
+          {amount > 0 ? (
+            <button
+              type="button"
+              className="bac-chip"
+              style={{ '--chip-color': chipColor(amount) }}
+              disabled={gameState !== 'betting'}
+              aria-label={`Remove the $${money(amount)} wager on ${bet.name}`}
+              title="Tap to take this wager back"
+              onClick={(event) => { event.stopPropagation(); setBet(bet.id, 0); }}
+            >
+              ${money(amount)}
+            </button>
+          ) : (
+            <span className="bac-chip is-empty" aria-hidden="true" />
+          )}
+          {result !== undefined && stake > 0 && (
+            <span className="bac-spot-result">{result === 0 ? 'Push' : signedMoney(result)}</span>
+          )}
+        </span>
       </div>
     );
   };
 
-  const dealLabel = shoeDone ? 'Shuffle up' : totalBet > 0 ? 'Deal' : 'Deal · no bet';
+  const betById = Object.fromEntries([...SIDE_BETS, ...MAIN_BETS].map(bet => [bet.id, bet]));
+  const renderHand = (side, label, cards) => (
+    <div className={`bac-side is-${side} ${winner === side ? 'is-winner' : ''}`}>
+      <div className="bac-hand">
+        <div className="bac-hand-label">
+          <span>{label}</span>
+          <strong>{cards.length ? handTotal(cards) : ''}</strong>
+        </div>
+        <div className="card-row bac-cards">
+          {cards.length === 0
+            ? <div className="bac-card-slot" aria-hidden="true" />
+            : cards.map((card, index) => <PlayingCard key={`${round.id}-${index}`} card={card} compact />)}
+        </div>
+      </div>
+      {renderSpot(betById[side])}
+    </div>
+  );
+
+  const dealLabel = shoeDone ? 'Shuffle up' : totalBet > 0 ? 'Deal' : 'Deal without a bet';
 
   return (
     <main
@@ -448,8 +449,6 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
           dealMs={dealMs}
           dealSpeeds={DEAL_SPEEDS_MS}
           onDealMsChange={setDealMs}
-          checkAtShuffle={checkAtShuffle}
-          onCheckAtShuffleChange={setCheckAtShuffle}
           showExact={showExact}
           onShowExactChange={setShowExact}
           soundEnabled={soundEnabled}
@@ -458,9 +457,6 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
           onResetSession={resetSession}
           gameSwitch={renderGameSwitch ? renderGameSwitch({ locked: dealing }) : null}
         />
-      )}
-      {countCheck && (
-        <BaccaratCountCheck counts={countCheck.counts} reason={countCheck.reason} onResolve={resolveCountCheck} />
       )}
 
       <div className="header-bar">
@@ -618,47 +614,29 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
           denominations={[1000, 500, 100, 25, 5]}
         />
 
-        <div className="bac-hands">
-          {[['player', 'Player', playerCards], ['banker', 'Banker', bankerCards]].map(([side, label, cards]) => (
-            <div key={side} className={`bac-hand is-${side} ${winner === side ? 'is-winner' : ''}`}>
-              <div className="zone-label">
-                <span>{label}</span>
-                <strong>{cards.length ? handTotal(cards) : '—'}</strong>
-              </div>
-              <div className="card-row bac-cards">
-                {cards.length === 0
-                  ? <div className="bac-card-slot" aria-hidden="true" />
-                  : cards.map((card, index) => (
-                    <PlayingCard key={`${round.id}-${index}`} card={card} compact />
-                  ))}
-              </div>
+        <div className="bac-table">
+          {renderHand('player', 'Player', playerCards)}
+          <div className="bac-centre">
+            <div className="bac-verdict" role="status" aria-live="polite">
+              {settled ? (
+                <>
+                  <strong>
+                    {winner === 'tie' ? 'Tie' : `${winner === 'player' ? 'Player' : 'Banker'} wins`}
+                    {`, ${round.coup.playerTotal} to ${round.coup.bankerTotal}`}
+                  </strong>
+                  {hits.length > 0 && <em>{hits.join(' and ')}</em>}
+                  {round.staked > 0 && <b className={round.net >= 0 ? 'is-positive' : 'is-negative'}>{signedMoney(round.net)}</b>}
+                </>
+              ) : (
+                <span>{dealing ? 'Dealing' : shoeDone ? 'The cut card is out' : 'Place your wagers'}</span>
+              )}
             </div>
-          ))}
-          <div className="bac-verdict" role="status" aria-live="polite">
-            {settled ? (
-              <>
-                <strong>{winner === 'tie' ? 'Tie' : `${winner === 'player' ? 'Player' : 'Banker'} wins`}</strong>
-                <span>{round.coup.playerTotal} to {round.coup.bankerTotal}</span>
-                {hits.length > 0 && <em>{hits.join(' · ')}</em>}
-                {round.staked > 0 && <b className={round.net >= 0 ? 'is-positive' : 'is-negative'}>{signedMoney(round.net)}</b>}
-              </>
-            ) : dealing ? (
-              <span>Dealing</span>
-            ) : shoeDone ? (
-              <span>Cut card is out</span>
-            ) : (
-              <span>Place your wagers</span>
-            )}
+            <div className="bac-treasures">
+              {['fortune7', 'golden8', 'heavenly9', 'blazing7'].map(id => renderSpot(betById[id]))}
+              {renderSpot(betById.coverAll)}
+            </div>
           </div>
-        </div>
-
-        <div className="bac-layout">
-          <div className="bac-row is-side">
-            {SIDE_BETS.map((bet, index) => renderSpot(bet, index, true))}
-          </div>
-          <div className="bac-row is-main">
-            {MAIN_BETS.map((bet, index) => renderSpot(bet, SIDE_BETS.length + index, false))}
-          </div>
+          {renderHand('banker', 'Banker', bankerCards)}
         </div>
       </div>
 
@@ -683,14 +661,6 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
                 {bet.name}
               </button>
             ))}
-            <button
-              type="button"
-              className="bac-quiz"
-              disabled={gameState !== 'betting' || activeCounts.length === 0}
-              onClick={() => setCountCheck({ counts: checkPayload(), reason: 'manual' })}
-            >
-              Check me
-            </button>
           </div>
         </fieldset>
         <button type="button" className="bac-clear" onClick={clearBets} disabled={gameState !== 'betting' || totalBet === 0}>
@@ -698,7 +668,7 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
         </button>
         <button className="deal-button" onClick={deal} disabled={gameState !== 'betting'}>
           <span>{dealLabel}</span>
-          <small>{shoeDone ? 'New shoe' : totalBet > 0 ? `$${money(totalBet)} total` : 'Count only'}</small>
+          <small>{shoeDone ? 'New shoe' : totalBet > 0 ? `$${money(totalBet)} total` : 'Just counting'}</small>
         </button>
       </div>
     </main>

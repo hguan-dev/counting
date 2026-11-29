@@ -42,7 +42,8 @@ anyway.
 ## 5 Treasures Baccarat
 
 The switch under the logo (or at the top of Settings on a phone) swaps the blackjack table
-for a 5 Treasures Baccarat table: Player, Banker and Tie plus the five side bets, Fortune 7
+for a 5 Treasures Baccarat table on red felt: Player and Banker plus the five side bets, laid
+out as on the real table with Cover All in the middle, Fortune 7
 (40 to 1), Golden 8 (25 to 1), Heavenly 9 (10 or 75 to 1), Blazing 7s (50 or 200 to 1) and
 Cover All (6 to 1). Settings cover six or eight decks, the cut card, 5% commission or
 commission free with the three-card 7 push, and the 40-to-1 Blazing 7s pay table.
@@ -55,7 +56,7 @@ commission free with the three-card 7 push, and the 40-to-1 Blazing 7s pay table
   counts and ones found by search, and shows the bet ramp by half-point true count for your
   bankroll, Kelly fraction and side bet maximum.
 - Every deal grades the call on each count in play: a wager at or above the trigger, no
-  wager below it. A count check at the shuffle asks for every running count.
+  wager below it.
 
 `node scripts/baccarat-analysis.mjs` regenerates `src/baccarat/edgeTables.json`. It plays
 shoes to a cut card 14 from the end, computes the exact expectation of every side bet before
