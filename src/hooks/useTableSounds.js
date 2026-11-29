@@ -49,7 +49,9 @@ export default function useTableSounds() {
   }, [soundEnabled]);
 
   useEffect(() => () => {
-    audioContextRef.current?.close();
+    const context = audioContextRef.current;
+    audioContextRef.current = null;
+    if (context && context.state !== 'closed') context.close();
   }, []);
 
   return { playSound, setSoundEnabled, soundEnabled };

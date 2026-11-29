@@ -82,7 +82,7 @@ const isSoft17 = (cards) => {
 
 const formatCards = cards => cards.map(card => `${card.value}${card.suit}`).join(' ');
 
-export default function App() {
+export default function App({ renderGameSwitch = null }) {
   const shoeRef = useRef(null);
   if (!shoeRef.current) {
     const initialRules = normalizeRules(loadSessionState()?.rules ?? DEFAULT_RULES);
@@ -1536,6 +1536,7 @@ export default function App() {
           history={history}
           onViewSession={(session) => { setShowSettings(false); setViewedSession(session); }}
           onViewLiveSession={() => { setShowSettings(false); setShowSession(true); }}
+          gameSwitch={renderGameSwitch ? renderGameSwitch({ locked: hasOpenRound }) : null}
         />
       )}
 
@@ -1572,7 +1573,9 @@ export default function App() {
           />
           <div className="brand-copy">
             <h1>Count Lab</h1>
-            <span className="eyebrow">Blackjack training</span>
+            {renderGameSwitch
+              ? renderGameSwitch({ locked: hasOpenRound })
+              : <span className="eyebrow">Blackjack training</span>}
           </div>
         </div>
         <BankrollScore

@@ -37,8 +37,14 @@ const breakIntoStacks = (amount) => {
     .map(denomination => ({ count: counts[denomination], denomination }));
 };
 
-export default function ChipRack({ amount, canBet = false, onDropChip, onTapChip }) {
-  const stacks = breakIntoStacks(amount);
+// With `denominations`, the rack offers one stack of each chip the bankroll
+// can cover instead of breaking the bankroll down.
+const offerStacks = (amount, denominations) => denominations
+  .filter(denomination => denomination <= amount)
+  .map(denomination => ({ count: Math.floor(amount / denomination + 1e-9), denomination }));
+
+export default function ChipRack({ amount, canBet = false, onDropChip, onTapChip, denominations = null }) {
+  const stacks = denominations ? offerStacks(amount, denominations) : breakIntoStacks(amount);
   const [drag, setDrag] = useState(null);
   const dragRef = useRef(null);
   dragRef.current = drag;
@@ -89,7 +95,7 @@ export default function ChipRack({ amount, canBet = false, onDropChip, onTapChip
       >
         {stacks.length === 0 && <span className="chip-rack-empty">Felt</span>}
         {stacks.map(({ count, denomination }) => {
-          const visible = Math.min(count, VISIBLE_PER_STACK);
+          const visible = Math.min(count, denominations ? 5 : VISIBLE_PER_STACK);
           return (
             <button
               key={denomination}
@@ -107,7 +113,7 @@ export default function ChipRack({ amount, canBet = false, onDropChip, onTapChip
                   </i>
                 ))}
               </span>
-              <small aria-hidden="true">×{count}</small>
+              {!denominations && <small aria-hidden="true">×{count}</small>}
             </button>
           );
         })}

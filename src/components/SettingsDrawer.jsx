@@ -63,6 +63,7 @@ export default function SettingsDrawer({
   soundEnabled,
   onSoundChange,
   onExportLog,
+  gameSwitch = null,
 }) {
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -87,6 +88,12 @@ export default function SettingsDrawer({
         </div>
 
         <div className="settings-content">
+          {gameSwitch && (
+            <section className="settings-game">
+              <h3>Game</h3>
+              {gameSwitch}
+            </section>
+          )}
           <section>
             <h3>History &amp; analytics</h3>
             <div className="profile-stats">

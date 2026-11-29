@@ -39,10 +39,34 @@ Asking for a hint or triggering a strategy warning counts as one mistake. Each d
 is counted once, however many times the player asks for the hint, goes back, or plays
 anyway.
 
+## 5 Treasures Baccarat
+
+The switch under the logo (or at the top of Settings on a phone) swaps the blackjack table
+for a 5 Treasures Baccarat table: Player, Banker and Tie plus the five side bets, Fortune 7
+(40 to 1), Golden 8 (25 to 1), Heavenly 9 (10 or 75 to 1), Blazing 7s (50 or 200 to 1) and
+Cover All (6 to 1). Settings cover six or eight decks, the cut card, 5% commission or
+commission free with the three-card 7 push, and the 40-to-1 Blazing 7s pay table.
+
+- Pick any combination of side bets to count in the Counting bar. Each has its own running
+  count, true count and trigger, and you can deal without a wager to back-count.
+- The Counts panel shows, per count in play, the running and true count, the edge the count
+  implies, the exact edge worked out from every unseen card, and a fractional-Kelly wager.
+- The count guide lists the tags for every count, lets you choose between the published
+  counts and ones found by search, and shows the bet ramp by half-point true count for your
+  bankroll, Kelly fraction and side bet maximum.
+- Every deal grades the call on each count in play: a wager at or above the trigger, no
+  wager below it. A count check at the shuffle asks for every running count.
+
+`node scripts/baccarat-analysis.mjs` regenerates `src/baccarat/edgeTables.json`. It plays
+shoes to a cut card 14 from the end, computes the exact expectation of every side bet before
+each coup, scores each count by the share of perfect-play profit it captures, and searches
+for better balanced tags at each level.
+
 ## Keyboard shortcuts
 
 Keyboard shortcuts are `H` hit, `S` stand, `D` double, `P` split, `R` surrender,
-`I` insurance/even money, `C` count, and `F` fullscreen.
+`I` insurance/even money, `C` count, and `F` fullscreen. At the baccarat table, `Space` deals
+and `C` shows the counts.
 
 ## Development
 
