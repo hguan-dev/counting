@@ -693,6 +693,36 @@
   text-align: left;
 }
 
+.bac-sim-group {
+  display: flex;
+  align-items: stretch;
+  gap: 0.3rem;
+}
+
+.bac-sim-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.bac-sim-main button {
+  flex: 1;
+  padding: 0 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.bac-sim-main button.is-selected {
+  border-color: rgba(232, 197, 106, 0.7);
+  background: rgba(232, 197, 106, 0.2);
+  color: #ffe9ae;
+}
+
 .bac-sim-track {
   position: relative;
   width: 34px;
@@ -988,7 +1018,9 @@
 
   .bac-controls .deal-button { flex: 1; }
   .bac-controls .deal-button { min-width: 0; }
-  .bac-sim { padding: 0.3rem 0.55rem; gap: 0.4rem; }
+  .bac-sim { padding: 0.3rem 0.45rem; gap: 0.35rem; }
+  .bac-sim-copy small { display: none; }
+  .bac-sim-main button { padding: 0 0.4rem; font-size: 0.6rem; }
   .bac-clear { padding: 0.66rem 0.7rem; }
   .settings-drawer.bac-guide { width: 100%; }
 }

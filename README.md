@@ -68,8 +68,9 @@ for better balanced tags at each level.
 Keyboard shortcuts are `H` hit, `S` stand, `D` double, `P` split, `R` surrender,
 `I` insurance/even money, `C` count, and `F` fullscreen. At the baccarat table, `Space` deals,
 `C` shows the counts and `S` switches the simulation on and off. The simulation
-bets $100 on Banker every coup and $100 on each counted side bet whenever its
-true count reaches the trigger, dealing at full speed.
+bets $100 on each counted side bet whenever its true count reaches the trigger,
+dealing at full speed. Its main bet is either nothing or $100 on Banker for a
+random half of the coups.
 
 ## Development
 

@@ -44,6 +44,11 @@ const SIM_STAKE = 100;
 const SIM_CARD_MS = 25;
 const SIM_SETTLE_MS = 40;
 const SIM_PAUSE_MS = 110;
+// What the simulation does with the main bet: nothing, or Banker on a coin flip.
+const SIM_MAIN_MODES = [
+  { id: 'none', label: 'No main bet' },
+  { id: 'bankerHalf', label: 'Banker ½' },
+];
 const EMPTY_SEEN = () => Array(10).fill(0);
 const EMPTY_BETS = () => Object.fromEntries(WAGER_IDS.map(id => [id, 0]));
 const BET_NAMES = Object.fromEntries([...SIDE_BETS, ...MAIN_BETS].map(bet => [bet.id, bet.name]));
@@ -127,6 +132,9 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
   const { playSound: playTableSound, setSoundEnabled, soundEnabled } = useTableSounds();
   const [simulating, setSimulating] = useState(false);
   const manualBetsRef = useRef(null);
+  const [simMain, setSimMain] = useState(() => (
+    SIM_MAIN_MODES.some(mode => mode.id === restored?.simMain) ? restored.simMain : 'none'
+  ));
   // The table stays quiet while the simulation runs.
   const playSound = (name) => { if (!simulating) playTableSound(name); };
 
@@ -146,9 +154,9 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
   useEffect(() => {
     saveBaccaratState({
       bankroll: dealing && round ? bankroll + round.staked : bankroll,
-      bets, buyIns, counting, dealMs, ramp, rules, selectedSpot, showExact, stats, systemChoices,
+      bets: manualBetsRef.current || bets, buyIns, counting, dealMs, ramp, rules, selectedSpot, showExact, simMain, stats, systemChoices,
     });
-  }, [bankroll, bets, buyIns, counting, dealing, dealMs, ramp, round, rules, selectedSpot, showExact, stats, systemChoices]);
+  }, [bankroll, bets, buyIns, counting, dealing, dealMs, ramp, round, rules, selectedSpot, showExact, simMain, stats, systemChoices]);
 
   // Every count in play, read off the cards turned over so far.
   const countViews = useMemo(() => SIDE_BETS.map((bet) => {
@@ -257,8 +265,9 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
     setGameState('dealing');
   };
 
-  // Simulation: Banker every coup, and each counted side bet whenever its
-  // true count is at or past the trigger, all at the same flat stake.
+  // Simulation: each counted side bet whenever its true count is at or past
+  // the trigger, at a flat stake. The main bet is either left alone or put on
+  // Banker for a random half of the coups.
   const stopSimulation = () => {
     setSimulating(false);
     if (manualBetsRef.current) setBets(manualBetsRef.current);
@@ -281,7 +290,7 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
       return;
     }
     const autoBets = EMPTY_BETS();
-    autoBets.banker = SIM_STAKE;
+    if (simMain === 'bankerHalf' && Math.random() < 0.5) autoBets.banker = SIM_STAKE;
     activeCounts.forEach((view) => {
       if (view.playable) autoBets[view.bet.id] = Math.min(SIM_STAKE, ramp.maxBet);
     });
@@ -722,13 +731,14 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
             ))}
           </div>
         </fieldset>
+        <div className="bac-sim-group">
         <button
           type="button"
           role="switch"
           aria-checked={simulating}
           className={`bac-sim ${simulating ? 'is-on' : ''}`}
           onClick={toggleSimulation}
-          title={`Banker every coup and each counted side bet at its trigger, $${SIM_STAKE} flat, at full speed`}
+          title={`Each counted side bet at its trigger, $${SIM_STAKE} flat, at full speed`}
         >
           <span className="bac-sim-track" aria-hidden="true"><i /></span>
           <span className="bac-sim-copy">
@@ -736,6 +746,21 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
             <small>{simulating ? `${stats.coups.toLocaleString()} coups` : `$${SIM_STAKE} flat`}</small>
           </span>
         </button>
+        <div className="bac-sim-main" role="radiogroup" aria-label="Main bet in the simulation">
+          {SIM_MAIN_MODES.map(mode => (
+            <button
+              key={mode.id}
+              type="button"
+              role="radio"
+              aria-checked={simMain === mode.id}
+              className={simMain === mode.id ? 'is-selected' : ''}
+              onClick={() => setSimMain(mode.id)}
+            >
+              {mode.label}
+            </button>
+          ))}
+        </div>
+        </div>
         <button type="button" className="bac-clear" onClick={clearBets} disabled={gameState !== 'betting' || simulating || totalBet === 0}>
           Clear
         </button>
