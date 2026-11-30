@@ -146,12 +146,16 @@ export const wagerVariances = (p, rules = {}) => {
     outcomes.forEach(([probability, pays]) => { hit += probability; second += probability * pays * pays; });
     return second + (1 - hit);
   };
+  const bankerSecond = rules.commissionFree ? p[1] - p[3] + p[0] : 0.9025 * p[1] + p[0];
   return {
+    banker: bankerSecond - evs.banker ** 2,
     blazing7: spread([[p[7], 200], [p[8], blazingTwo]]) - evs.blazing7 ** 2,
     coverAll: spread([[p[9], 6]]) - evs.coverAll ** 2,
     fortune7: spread([[p[3], 40]]) - evs.fortune7 ** 2,
     golden8: spread([[p[4], 25]]) - evs.golden8 ** 2,
     heavenly9: spread([[p[6], 75], [p[5], 10]]) - evs.heavenly9 ** 2,
+    player: p[0] + p[1] - evs.player ** 2,
+    tie: spread([[p[2], TIE_PAYS]]) - evs.tie ** 2,
   };
 };
 

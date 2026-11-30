@@ -7,7 +7,7 @@ import DealerShoe from '../components/DealerShoe';
 import ChipRack from '../components/ChipRack';
 import NumberField from '../components/NumberField';
 import useTableSounds from '../hooks/useTableSounds';
-import { BaccaratGuide, BaccaratSettings } from './BaccaratDrawers.jsx';
+import { BaccaratGuide, BaccaratSettings, BaccaratSimStats } from './BaccaratDrawers.jsx';
 import {
   dealCoup,
   handTotal,
@@ -19,7 +19,7 @@ import {
   SIDE_BETS,
   WAGER_IDS,
 } from './engine.js';
-import { coupProbabilities, freshShoeCounts, wagerEvs } from './exactEv.js';
+import { coupProbabilities, freshShoeCounts } from './exactEv.js';
 import {
   edgeAt,
   formatCount,
@@ -33,22 +33,25 @@ import {
   varianceAt,
 } from './counts.js';
 import { loadBaccaratState, saveBaccaratState } from './persistence.js';
+import {
+  coupOutlook,
+  emptySimStats,
+  normalizeSimStats,
+  recordSimCoup,
+  SIM_MAIN_MODES,
+  SIM_STAKE,
+  simWagers,
+} from './simStats.js';
 import './baccarat.css';
 
 const STARTING_BANKROLL = 10000;
 const MAIN_BET_MAX = 10000;
 const DEAL_SPEEDS_MS = [300, 500, 800, 1100];
 const DEFAULT_DEAL_MS = 800;
-// Simulation mode: flat stakes, cards as fast as they can still be read.
-const SIM_STAKE = 100;
+// Simulation mode: cards as fast as they can still be read.
 const SIM_CARD_MS = 25;
 const SIM_SETTLE_MS = 40;
 const SIM_PAUSE_MS = 110;
-// What the simulation does with the main bet: nothing, or Banker on a coin flip.
-const SIM_MAIN_MODES = [
-  { id: 'none', label: 'No main bet' },
-  { id: 'bankerHalf', label: 'Banker ½' },
-];
 const EMPTY_SEEN = () => Array(10).fill(0);
 const EMPTY_BETS = () => Object.fromEntries(WAGER_IDS.map(id => [id, 0]));
 const BET_NAMES = Object.fromEntries([...SIDE_BETS, ...MAIN_BETS].map(bet => [bet.id, bet.name]));
@@ -132,6 +135,8 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
   const { playSound: playTableSound, setSoundEnabled, soundEnabled } = useTableSounds();
   const [simulating, setSimulating] = useState(false);
   const manualBetsRef = useRef(null);
+  const [simStats, setSimStats] = useState(() => normalizeSimStats(restored?.simStats));
+  const [showSimStats, setShowSimStats] = useState(false);
   const [simMain, setSimMain] = useState(() => (
     SIM_MAIN_MODES.some(mode => mode.id === restored?.simMain) ? restored.simMain : 'none'
   ));
@@ -154,9 +159,9 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
   useEffect(() => {
     saveBaccaratState({
       bankroll: dealing && round ? bankroll + round.staked : bankroll,
-      bets: manualBetsRef.current || bets, buyIns, counting, dealMs, ramp, rules, selectedSpot, showExact, simMain, stats, systemChoices,
+      bets: manualBetsRef.current || bets, buyIns, counting, dealMs, ramp, rules, selectedSpot, showExact, simMain, simStats, stats, systemChoices,
     });
-  }, [bankroll, bets, buyIns, counting, dealing, dealMs, ramp, round, rules, selectedSpot, showExact, simMain, stats, systemChoices]);
+  }, [bankroll, bets, buyIns, counting, dealing, dealMs, ramp, round, rules, selectedSpot, showExact, simMain, simStats, stats, systemChoices]);
 
   // Every count in play, read off the cards turned over so far.
   const countViews = useMemo(() => SIDE_BETS.map((bet) => {
@@ -179,11 +184,13 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
   }), [cardsInShoe, counting, ramp, rules, seen, systemChoices]);
   const activeCounts = countViews.filter(view => view.active);
 
-  const exactEvs = useMemo(() => {
+  // What the exact composition of the shoe says about the next coup.
+  const outlook = useMemo(() => {
     const fresh = freshShoeCounts(rules.decks);
     const probabilities = coupProbabilities(fresh.map((count, v) => Math.max(0, count - seen[v])));
-    return probabilities ? wagerEvs(probabilities, rules) : null;
+    return probabilities ? coupOutlook(probabilities, rules) : null;
   }, [rules, seen]);
+  const exactEvs = outlook?.evs ?? null;
 
   const spotMax = id => (SIDE_BET_IDS.includes(id) ? ramp.maxBet : MAIN_BET_MAX);
 
@@ -261,7 +268,9 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
     const coup = dealCoup(() => shoe.draw());
     playSound('deal');
     setBankroll(current => current - staked);
-    setRound({ bets: { ...wagers }, coup, id: Date.now(), lastCoup, results: null, shown: 0, staked });
+    setRound({
+      bets: { ...wagers }, coup, id: Date.now(), lastCoup, outlook: autoBets ? outlook : null, results: null, shown: 0, staked,
+    });
     setGameState('dealing');
   };
 
@@ -289,10 +298,10 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
       startNewShoe();
       return;
     }
-    const autoBets = EMPTY_BETS();
-    if (simMain === 'bankerHalf' && Math.random() < 0.5) autoBets.banker = SIM_STAKE;
-    activeCounts.forEach((view) => {
-      if (view.playable) autoBets[view.bet.id] = Math.min(SIM_STAKE, ramp.maxBet);
+    const autoBets = simWagers({
+      mainMode: simMain,
+      maxBet: ramp.maxBet,
+      playable: activeCounts.filter(view => view.playable).map(view => view.bet.id),
     });
     const needed = WAGER_IDS.reduce((sum, id) => sum + autoBets[id], 0);
     if (needed > bankroll) {
@@ -340,6 +349,7 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
       setBankroll(current => current + returned);
       setRound(current => ({ ...current, net, results }));
       setStats(current => ({ ...current, coups: current.coups + 1 }));
+      if (round.outlook) setSimStats(current => recordSimCoup(current, round.bets, round.coup, round.outlook, rules));
       if (round.lastCoup) setShoeDone(true);
       setGameState('betting');
     }, simulating ? SIM_SETTLE_MS : Math.min(650, dealMs));
@@ -365,6 +375,7 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
     setBuyIns(0);
     setBets(EMPTY_BETS());
     setStats({ calls: 0, coups: 0, missed: 0 });
+    setSimStats(emptySimStats());
     startNewShoe();
   };
 
@@ -383,7 +394,7 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
   const keyRef = useRef(null);
   keyRef.current = (event) => {
     if (event.target instanceof HTMLElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName)) return;
-    if (event.metaKey || event.ctrlKey || event.altKey || showGuide || showSettings) return;
+    if (event.metaKey || event.ctrlKey || event.altKey || showGuide || showSettings || showSimStats) return;
     const key = event.key.toLowerCase();
     if (key === 'c') setShowCount(current => !current);
     else if (key === 's') toggleSimulation();
@@ -506,6 +517,14 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
           onSystemChange={(betId, systemId) => setSystemChoices(current => ({ ...current, [betId]: systemId }))}
           ramp={ramp}
           onRampChange={changes => setRamp(current => normalizeRamp({ ...current, ...changes }))}
+        />
+      )}
+      {showSimStats && (
+        <BaccaratSimStats
+          onClose={() => setShowSimStats(false)}
+          simStats={simStats}
+          simulating={simulating}
+          onClear={() => setSimStats(emptySimStats())}
         />
       )}
       {showSettings && (
@@ -743,7 +762,7 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
           <span className="bac-sim-track" aria-hidden="true"><i /></span>
           <span className="bac-sim-copy">
             <strong>Simulate</strong>
-            <small>{simulating ? `${stats.coups.toLocaleString()} coups` : `$${SIM_STAKE} flat`}</small>
+            <small>{simulating ? `${simStats.coups.toLocaleString()} coups` : `$${SIM_STAKE} flat`}</small>
           </span>
         </button>
         <div className="bac-sim-main" role="radiogroup" aria-label="Main bet in the simulation">
@@ -760,13 +779,26 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          className="bac-sim-stats"
+          onClick={() => setShowSimStats(true)}
+          aria-haspopup="dialog"
+          aria-label="Open the simulation results"
+          title="Simulation results"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 20V11M12 20V4M19 20v-6" />
+          </svg>
+          <span>Results</span>
+        </button>
         </div>
         <button type="button" className="bac-clear" onClick={clearBets} disabled={gameState !== 'betting' || simulating || totalBet === 0}>
           Clear
         </button>
         <button className="deal-button" onClick={() => (simulating ? toggleSimulation() : deal())} disabled={!simulating && gameState !== 'betting'}>
           <span>{simulating ? 'Stop' : dealLabel}</span>
-          <small>{simulating ? 'Simulation running' : shoeDone ? 'New shoe' : totalBet > 0 ? `$${money(totalBet)} total` : 'Just counting'}</small>
+          <small>{simulating ? 'Running' : shoeDone ? 'New shoe' : totalBet > 0 ? `$${money(totalBet)} total` : 'Just counting'}</small>
         </button>
       </div>
     </main>

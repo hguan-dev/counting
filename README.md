@@ -70,7 +70,13 @@ Keyboard shortcuts are `H` hit, `S` stand, `D` double, `P` split, `R` surrender,
 `C` shows the counts and `S` switches the simulation on and off. The simulation
 bets $100 on each counted side bet whenever its true count reaches the trigger,
 dealing at full speed. Its main bet is either nothing or $100 on Banker for a
-random half of the coups.
+random half of the coups. The Results button beside the switch shows how many
+times each bet hit against how many the shoe expected, and the profit against
+its expectation.
+
+`npm run sim:baccarat -- 50 1000 coverAll,fortune7` plays the same simulation
+off the table: 50 runs per main-bet mode, 1,000 coups each, with the counted
+bets listed.
 
 ## Development
 

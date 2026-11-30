@@ -4,6 +4,7 @@ import {
   BLAZING_TWO_CARD_CHOICES,
   CUT_CARD_CHOICES,
   DECK_CHOICES,
+  MAIN_BETS,
   SIDE_BETS,
 } from './engine.js';
 import {
@@ -17,6 +18,128 @@ import {
   rampRows,
   RANK_SHORT,
 } from './counts.js';
+import { luckSigma, simTotals } from './simStats.js';
+
+const WAGER_NAMES = Object.fromEntries([...SIDE_BETS, ...MAIN_BETS].map(bet => [bet.id, bet.name]));
+const WAGER_ORDER = [...SIDE_BETS, ...MAIN_BETS].map(bet => bet.id);
+const wholeDollars = (value) => {
+  const rounded = Math.round(value);
+  return `${rounded < 0 ? '−' : rounded > 0 ? '+' : ''}$${Math.abs(rounded).toLocaleString('en-US')}`;
+};
+const edgePercent = value => `${value >= 0 ? '+' : '−'}${Math.abs(value * 100).toFixed(2)}%`;
+const sigma = value => `${value >= 0 ? '+' : '−'}${Math.abs(value).toFixed(2)}σ`;
+const tone = value => (value > 0 ? 'is-positive' : value < 0 ? 'is-negative' : '');
+
+// How the simulation's wagers came out against what the shoe said they were
+// worth when they were placed.
+export function BaccaratSimStats({ onClose, simStats, simulating, onClear }) {
+  useEscape(onClose);
+  const lines = WAGER_ORDER.filter(id => simStats.bets[id]).map(id => ({ id, ...simStats.bets[id] }));
+  const total = simTotals(simStats);
+  const luck = luckSigma(total);
+
+  return (
+    <>
+      <div className="drawer-overlay" onClick={onClose} aria-hidden="true" />
+      <aside className="study-drawer settings-drawer bac-drawer bac-guide" role="dialog" aria-modal="true" aria-label="Simulation results">
+        <div className="study-header">
+          <h2>Simulation results</h2>
+          <button className="icon-button" onClick={onClose} aria-label="Close simulation results">✕</button>
+        </div>
+        <div className="settings-content">
+          {lines.length === 0 ? (
+            <section>
+              <p className="settings-note">
+                {simStats.coups > 0
+                  ? `${simStats.coups.toLocaleString()} coups simulated and no count has reached its trigger yet.`
+                  : 'Nothing simulated yet. Switch Simulate on and the results build up here.'}
+              </p>
+            </section>
+          ) : (
+            <>
+              <section>
+                <h3>{simulating ? 'Running' : 'So far'}</h3>
+                <div className="profile-stats is-session">
+                  <div><span>Coups</span><strong>{simStats.coups.toLocaleString()}</strong></div>
+                  <div><span>Staked</span><strong>${Math.round(total.staked).toLocaleString()}</strong></div>
+                  <div><span>Realized</span><strong className={tone(total.pnl)}>{wholeDollars(total.pnl)}</strong></div>
+                  <div><span>Expected</span><strong className={tone(total.ev)}>{wholeDollars(total.ev)}</strong></div>
+                  <div><span>Against expected</span><strong className={tone(total.pnl - total.ev)}>{wholeDollars(total.pnl - total.ev)}</strong></div>
+                  <div><span>Luck</span><strong className={tone(luck)}>{sigma(luck)}</strong></div>
+                </div>
+              </section>
+              <section>
+                <h3>Hits</h3>
+                <table className="bac-ramp bac-sim-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Bet</th>
+                      <th scope="col">Bets</th>
+                      <th scope="col">Hits</th>
+                      <th scope="col">Expected hits</th>
+                      <th scope="col">Hit rate</th>
+                      <th scope="col">Expected rate</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lines.map(line => (
+                      <tr key={line.id}>
+                        <th scope="row">{WAGER_NAMES[line.id]}</th>
+                        <td>{line.bets.toLocaleString()}</td>
+                        <td className={tone(line.hits - line.expectedHits)}>{line.hits.toLocaleString()}</td>
+                        <td>{line.expectedHits.toFixed(1)}</td>
+                        <td>{((line.hits / line.bets) * 100).toFixed(1)}%</td>
+                        <td>{((line.expectedHits / line.bets) * 100).toFixed(1)}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+              <section>
+                <h3>Profit and loss</h3>
+                <table className="bac-ramp bac-sim-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Bet</th>
+                      <th scope="col">Realized</th>
+                      <th scope="col">Expected</th>
+                      <th scope="col">Edge</th>
+                      <th scope="col">Expected edge</th>
+                      <th scope="col">Luck</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[...lines, { id: 'total', ...total }].map(line => (
+                      <tr key={line.id} className={line.id === 'total' ? 'is-total' : ''}>
+                        <th scope="row">{line.id === 'total' ? 'Total' : WAGER_NAMES[line.id]}</th>
+                        <td className={tone(line.pnl)}>{wholeDollars(line.pnl)}</td>
+                        <td className={tone(line.ev)}>{wholeDollars(line.ev)}</td>
+                        <td className={tone(line.pnl)}>{edgePercent(line.pnl / line.staked)}</td>
+                        <td className={tone(line.ev)}>{edgePercent(line.ev / line.staked)}</td>
+                        <td className={tone(luckSigma(line))}>{sigma(luckSigma(line))}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="settings-note">
+                  Expected is the exact edge of the shoe at the moment of each bet, times the stake. Luck is how far the
+                  result sits from that in standard deviations, and anything inside two is ordinary. The total treats
+                  the bets as independent, though Cover All wins together with the bets it covers.
+                </p>
+                <button className="settings-export is-danger" onClick={onClear} disabled={simulating}>
+                  Clear results
+                </button>
+              </section>
+            </>
+          )}
+        </div>
+        <div className="drawer-done-bar">
+          <button className="drawer-done" onClick={onClose}>Done</button>
+        </div>
+      </aside>
+    </>
+  );
+}
 
 const useEscape = (onClose) => {
   useEffect(() => {
