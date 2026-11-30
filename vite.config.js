@@ -8,8 +8,9 @@ export default defineConfig({
   plugins: [
     react(),
     // Precache the whole build (app, fonts, card faces, icons) so the table
-    // works offline after one online visit. The new service worker takes over
-    // on the next launch rather than reloading the page mid-hand.
+    // works offline after one online visit. A new service worker takes over
+    // as soon as it has installed, and main.jsx reloads the page once if that
+    // happens just after launch.
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'script',
@@ -21,6 +22,10 @@ export default defineConfig({
         globIgnores: ['vite.svg', 'cards/*2.svg', 'cards/*joker.svg'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
+        // Without these the new worker sits waiting until every tab is
+        // closed, so a plain reload keeps showing the old build.
+        skipWaiting: true,
+        clientsClaim: true,
       },
     }),
   ],
