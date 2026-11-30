@@ -39,6 +39,11 @@ const STARTING_BANKROLL = 10000;
 const MAIN_BET_MAX = 10000;
 const DEAL_SPEEDS_MS = [300, 500, 800, 1100];
 const DEFAULT_DEAL_MS = 800;
+// Simulation mode: flat stakes, cards as fast as they can still be read.
+const SIM_STAKE = 100;
+const SIM_CARD_MS = 25;
+const SIM_SETTLE_MS = 40;
+const SIM_PAUSE_MS = 110;
 const EMPTY_SEEN = () => Array(10).fill(0);
 const EMPTY_BETS = () => Object.fromEntries(WAGER_IDS.map(id => [id, 0]));
 const BET_NAMES = Object.fromEntries([...SIDE_BETS, ...MAIN_BETS].map(bet => [bet.id, bet.name]));
@@ -119,7 +124,11 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
   const [reloadAmount, setReloadAmount] = useState(5000);
   const [notice, setNotice] = useState(null);
   const noticeTimerRef = useRef(null);
-  const { playSound, setSoundEnabled, soundEnabled } = useTableSounds();
+  const { playSound: playTableSound, setSoundEnabled, soundEnabled } = useTableSounds();
+  const [simulating, setSimulating] = useState(false);
+  const manualBetsRef = useRef(null);
+  // The table stays quiet while the simulation runs.
+  const playSound = (name) => { if (!simulating) playTableSound(name); };
 
   const shoe = shoeRef.current;
   const dealing = gameState === 'dealing';
@@ -171,7 +180,7 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
   const spotMax = id => (SIDE_BET_IDS.includes(id) ? ramp.maxBet : MAIN_BET_MAX);
 
   const setBet = (id, amount) => {
-    if (gameState !== 'betting') return;
+    if (gameState !== 'betting' || simulating) return;
     const next = Math.max(0, Math.min(spotMax(id), Math.round(amount * 2) / 2));
     if (next > (bets[id] || 0) && totalBet - (bets[id] || 0) + next > bankroll) {
       showNotice(`Not enough in your bankroll for $${money(next)} on ${BET_NAMES[id]}.`);
@@ -192,7 +201,7 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
   };
 
   const clearBets = () => {
-    if (gameState !== 'betting' || totalBet === 0) return;
+    if (gameState !== 'betting' || simulating || totalBet === 0) return;
     playSound('chips');
     setBets(EMPTY_BETS());
   };
@@ -207,21 +216,25 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
     showNotice(`New shoe. Burn card ${opening.burn.card.value}${opening.burn.card.suit}, ${opening.burn.burned} burned face down.`);
   };
 
-  const deal = () => {
+  // `autoBets` is the simulation's wager sheet. Without it the chips on the
+  // felt are dealt and the bet calls are graded.
+  const deal = (autoBets = null) => {
     if (gameState !== 'betting') return;
     if (shoeDone) {
       startNewShoe();
       return;
     }
-    if (totalBet > bankroll) {
+    const wagers = autoBets || bets;
+    const staked = WAGER_IDS.reduce((sum, id) => sum + (wagers[id] || 0), 0);
+    if (staked > bankroll) {
       showNotice('Your wagers are more than your bankroll. Take some chips back or add funds.');
       return;
     }
 
     // Grade the call on every count in play: bet at or above the trigger,
     // sit out below it.
-    const missed = activeCounts.filter(view => ((bets[view.bet.id] || 0) > 0) !== view.playable);
-    if (activeCounts.length > 0) {
+    const missed = autoBets ? [] : activeCounts.filter(view => ((bets[view.bet.id] || 0) > 0) !== view.playable);
+    if (!autoBets && activeCounts.length > 0) {
       setStats(current => ({
         ...current,
         calls: current.calls + activeCounts.length,
@@ -239,10 +252,55 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
     const lastCoup = shoe.cards.length <= rules.cutCards;
     const coup = dealCoup(() => shoe.draw());
     playSound('deal');
-    setBankroll(current => current - totalBet);
-    setRound({ bets: { ...bets }, coup, id: Date.now(), lastCoup, results: null, shown: 0, staked: totalBet });
+    setBankroll(current => current - staked);
+    setRound({ bets: { ...wagers }, coup, id: Date.now(), lastCoup, results: null, shown: 0, staked });
     setGameState('dealing');
   };
+
+  // Simulation: Banker every coup, and each counted side bet whenever its
+  // true count is at or past the trigger, all at the same flat stake.
+  const stopSimulation = () => {
+    setSimulating(false);
+    if (manualBetsRef.current) setBets(manualBetsRef.current);
+    manualBetsRef.current = null;
+  };
+
+  const toggleSimulation = () => {
+    if (simulating) {
+      stopSimulation();
+      return;
+    }
+    manualBetsRef.current = bets;
+    setSimulating(true);
+  };
+
+  const simStepRef = useRef(null);
+  simStepRef.current = () => {
+    if (shoeDone) {
+      startNewShoe();
+      return;
+    }
+    const autoBets = EMPTY_BETS();
+    autoBets.banker = SIM_STAKE;
+    activeCounts.forEach((view) => {
+      if (view.playable) autoBets[view.bet.id] = Math.min(SIM_STAKE, ramp.maxBet);
+    });
+    const needed = WAGER_IDS.reduce((sum, id) => sum + autoBets[id], 0);
+    if (needed > bankroll) {
+      stopSimulation();
+      showNotice(`Simulation stopped. The bankroll cannot cover the next $${money(needed)} in wagers.`);
+      return;
+    }
+    setBets(autoBets);
+    deal(autoBets);
+  };
+
+  useEffect(() => {
+    if (!simulating || gameState !== 'betting') return undefined;
+    const timer = window.setTimeout(() => simStepRef.current(), round ? SIM_PAUSE_MS : 0);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [simulating, gameState, shoeDone, round?.id]);
 
   // Turn the cards over one at a time, then settle.
   useEffect(() => {
@@ -254,7 +312,7 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
         playSound('card');
         setSeen(current => current.map((count, v) => (v === value ? count + 1 : count)));
         setRound(current => ({ ...current, shown: current.shown + 1 }));
-      }, round.shown === 0 ? 120 : dealMs);
+      }, simulating ? SIM_CARD_MS : round.shown === 0 ? 120 : dealMs);
       return () => window.clearTimeout(timer);
     }
     const timer = window.setTimeout(() => {
@@ -275,7 +333,7 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
       setStats(current => ({ ...current, coups: current.coups + 1 }));
       if (round.lastCoup) setShoeDone(true);
       setGameState('betting');
-    }, Math.min(650, dealMs));
+    }, simulating ? SIM_SETTLE_MS : Math.min(650, dealMs));
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameState, round?.id, round?.shown]);
@@ -319,10 +377,11 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
     if (event.metaKey || event.ctrlKey || event.altKey || showGuide || showSettings) return;
     const key = event.key.toLowerCase();
     if (key === 'c') setShowCount(current => !current);
+    else if (key === 's') toggleSimulation();
     else if (key === ' ' || key === 'enter') {
       if (event.target instanceof HTMLElement && event.target.tagName === 'BUTTON') return;
       event.preventDefault();
-      deal();
+      if (!simulating) deal();
     }
   };
   useEffect(() => {
@@ -381,7 +440,7 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
               type="button"
               className="bac-chip"
               style={{ '--chip-color': chipColor(amount) }}
-              disabled={gameState !== 'betting'}
+              disabled={gameState !== 'betting' || simulating}
               aria-label={`Remove the $${money(amount)} wager on ${bet.name}`}
               title="Tap to take this wager back"
               onClick={(event) => { event.stopPropagation(); setBet(bet.id, 0); }}
@@ -410,7 +469,7 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
         <div className="card-row bac-cards">
           {cards.length === 0
             ? <div className="bac-card-slot" aria-hidden="true" />
-            : cards.map((card, index) => <PlayingCard key={`${round.id}-${index}`} card={card} compact />)}
+            : cards.map((card, index) => <PlayingCard key={`${round.id}-${index}`} card={card} compact animateDeal={!simulating} />)}
         </div>
       </div>
       {renderSpot(betById[side])}
@@ -579,7 +638,7 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
                         <button
                           type="button"
                           className="bac-suggest"
-                          disabled={gameState !== 'betting'}
+                          disabled={gameState !== 'betting' || simulating}
                           onClick={() => setBet(view.bet.id, view.suggested)}
                           title="Place this wager"
                         >
@@ -608,7 +667,7 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
         />
         <ChipRack
           amount={gameState === 'betting' ? Math.max(0, bankroll - totalBet) : bankroll}
-          canBet={gameState === 'betting' && !shoeDone}
+          canBet={gameState === 'betting' && !shoeDone && !simulating}
           onDropChip={(denomination, index) => addChip(denomination, WAGER_IDS[index])}
           onTapChip={denomination => addChip(denomination)}
           denominations={[1000, 500, 100, 25, 5]}
@@ -628,7 +687,7 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
                   {round.staked > 0 && <b className={round.net >= 0 ? 'is-positive' : 'is-negative'}>{signedMoney(round.net)}</b>}
                 </>
               ) : (
-                <span>{dealing ? 'Dealing' : shoeDone ? 'The cut card is out' : 'Place your wagers'}</span>
+                <span>{simulating ? 'Simulating' : dealing ? 'Dealing' : shoeDone ? 'The cut card is out' : 'Place your wagers'}</span>
               )}
             </div>
             <div className="bac-treasures">
@@ -663,12 +722,26 @@ export default function BaccaratTable({ renderGameSwitch = null }) {
             ))}
           </div>
         </fieldset>
-        <button type="button" className="bac-clear" onClick={clearBets} disabled={gameState !== 'betting' || totalBet === 0}>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={simulating}
+          className={`bac-sim ${simulating ? 'is-on' : ''}`}
+          onClick={toggleSimulation}
+          title={`Banker every coup and each counted side bet at its trigger, $${SIM_STAKE} flat, at full speed`}
+        >
+          <span className="bac-sim-track" aria-hidden="true"><i /></span>
+          <span className="bac-sim-copy">
+            <strong>Simulate</strong>
+            <small>{simulating ? `${stats.coups.toLocaleString()} coups` : `$${SIM_STAKE} flat`}</small>
+          </span>
+        </button>
+        <button type="button" className="bac-clear" onClick={clearBets} disabled={gameState !== 'betting' || simulating || totalBet === 0}>
           Clear
         </button>
-        <button className="deal-button" onClick={deal} disabled={gameState !== 'betting'}>
-          <span>{dealLabel}</span>
-          <small>{shoeDone ? 'New shoe' : totalBet > 0 ? `$${money(totalBet)} total` : 'Just counting'}</small>
+        <button className="deal-button" onClick={() => (simulating ? toggleSimulation() : deal())} disabled={!simulating && gameState !== 'betting'}>
+          <span>{simulating ? 'Stop' : dealLabel}</span>
+          <small>{simulating ? 'Simulation running' : shoeDone ? 'New shoe' : totalBet > 0 ? `$${money(totalBet)} total` : 'Just counting'}</small>
         </button>
       </div>
     </main>
