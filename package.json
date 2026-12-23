@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "preview": "vite preview",
-    "sim:baccarat": "vite-node scripts/baccarat-sessions.mjs"
+    "sim:baccarat": "vite-node scripts/baccarat-sessions.mjs",
+    "sim:spread": "node scripts/blackjack-sim/spread.mjs"
   },
   "dependencies": {
     "@fontsource/barlow-semi-condensed": "^5.3.0",

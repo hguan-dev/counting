@@ -78,6 +78,12 @@ its expectation.
 off the table: 50 runs per main-bet mode, 1,000 coups each, with the counted
 bets listed.
 
+`npm run sim:spread -- rules=h17 surrender=yes bankroll=60000 min=50` finds the
+blackjack bet spread that earns the most per hour at a chosen risk of ruin. It
+plays the trainer's chart and index plays card by card, compares where to leave
+the table and where to spread to two spots, and can replay a sheet as bankroll
+paths. The options are listed at the top of `scripts/blackjack-sim/spread.mjs`.
+
 ## Development
 
 ```bash

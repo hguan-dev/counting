@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Simulation results kept between runs
+scripts/blackjack-sim/.cache
