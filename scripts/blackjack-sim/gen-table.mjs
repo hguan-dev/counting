@@ -55,7 +55,9 @@ for (let kind = 0; kind < 5; kind++) {
               const play = getDetailedPlay(hand.map(card), card(dealer), tc, {
                 allowSurrender: twoCard && surr === 1,
                 rules,
-                runningCount: rcNeg ? -1 : (tc > 0 ? 1 : 0),
+                // The table only keeps the sign, so a running count of exactly
+                // zero plays as positive.
+                runningCount: rcNeg ? -1 : 1,
               });
               action = ACTION[play.action];
               if (action === undefined) throw new Error(`unknown action ${play.action}`);

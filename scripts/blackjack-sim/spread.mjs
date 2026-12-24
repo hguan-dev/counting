@@ -41,7 +41,9 @@ const minBet = Number(args.min) || 50;
 const maxBet = Number(args.max) || 5000;
 const rounds = Number(args.rounds) || 1e9;
 const targets = (args.ror || '0.05,0.02,0.01').split(',').map(Number);
-const name = `${h17 ? 'h17' : 's17'}-${surrender ? 'ls' : 'nols'}`;
+// The suffix names the strategy tables the cache was built from. Change it
+// whenever src/utils/strategyTables.js changes, so stale results are not reused.
+const name = `${h17 ? 'h17' : 's17'}-${surrender ? 'ls' : 'nols'}-expanded`;
 
 mkdirSync(`${DIR}.cache`, { recursive: true });
 const tableFile = `.cache/table-${name}.json`;

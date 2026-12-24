@@ -1,13 +1,7 @@
-import { getDeviations } from '../utils/deviations';
+import { DEVIATION_ROWS, getDeviations } from '../utils/deviations';
 
 const DEALER_UPCARDS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-const ROWS = [
-  ['16', 'Hard 16'], ['15', 'Hard 15'], ['14', 'Hard 14'], ['13', 'Hard 13'], ['12', 'Hard 12'],
-  ['11', 'Hard 11'], ['10', 'Hard 10'], ['9', 'Hard 9'], ['8', 'Hard 8'],
-  ['A,8', 'Soft 19'], ['A,6', 'Soft 17'],
-  ['10,10', 'Pair 10s'],
-  ['insurance', 'Insurance'],
-];
+const ROWS = [...DEVIATION_ROWS, ['insurance', 'Insurance']];
 
 const ACTION_BY_CODE = { D: 'double', H: 'hit', P: 'split', R: 'surrender', S: 'stand' };
 
@@ -30,8 +24,7 @@ const cellsFor = (deviations, hand, dealer) => {
 export default function DeviationChart({ rules }) {
   const surrenderOffered = rules?.lateSurrender !== false;
   const deviations = getDeviations(rules);
-  // Only the rows this table's index set actually uses, e.g. hard 11 is an
-  // S17 index and drops out at an H17 table.
+  // Only the rows this table's index set actually uses.
   const rows = ROWS
     .map(([hand, label]) => ({ hand, label, cells: DEALER_UPCARDS.map(dealer => cellsFor(deviations, hand, dealer)) }))
     .filter(row => row.cells.some(cells => cells.length > 0));
@@ -47,7 +40,7 @@ export default function DeviationChart({ rules }) {
         <span className="is-insurance">Take insurance</span>
       </div>
       <p className="section-intro">
-        Each cell is the true count at which the play changes from basic strategy — “S ≥ +3” means stand at TC +3 or higher, “H ≤ −1” means hit at TC −1 or lower. RC marks the running-count (index 0) plays.
+        Each cell is the count at which the play changes from basic strategy. “S ≥ +3” means stand at TC +3 or higher, and “H ≤ −1” means hit at TC −1 or lower. RC marks the running-count plays: RC&gt;0 is any positive running count and RC&lt;0 any negative one. Double falls back to the basic play when you cannot double.
         {surrenderOffered && ' Grey footnotes are the indices for hands where surrender is not available (split or three-card hands).'}
       </p>
       <div className="chart-scroll">

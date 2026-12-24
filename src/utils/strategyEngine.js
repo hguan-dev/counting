@@ -1,4 +1,4 @@
-import { getDeviationPlay } from './deviations';
+import { cellAt, getStrategyTables, indexApplies, indexPhrase } from './strategyTables';
 
 export const calculateTotal = (cards) => {
   if (!cards || !Array.isArray(cards)) return 0;
@@ -39,15 +39,27 @@ const getNumericValue = (card) => (
     : (['J', 'Q', 'K'].includes(card.value) ? 10 : card.value === 'A' ? 11 : Number(card.value))
 );
 
-const basic = (action, rule) => ({ action, rule, type: 'Basic Strategy' });
+const BASIC = 'Basic Strategy';
+const DEVIATION = 'Hi-Lo Deviation';
+const VERB = { double: 'double', hit: 'hit', none: null, split: 'split', stand: 'stand', surrender: 'surrender' };
+const capitalize = text => text.charAt(0).toUpperCase() + text.slice(1);
+const pairName = value => (value === 11 ? 'A,A' : `${value},${value}`);
 
 /**
- * Multi-deck basic strategy with count-index deviations layered on top.
+ * Multi-deck basic strategy with the expanded Hi-Lo index plays on top, read
+ * from the tables in strategyTables.js.
  *
- * `rules` shapes the chart: dealerHitsSoft17 (H17 vs S17), doubleAfterSplit
+ * `rules` picks the tables: dealerHitsSoft17 (H17 vs S17), doubleAfterSplit
  * (DAS), and lateSurrender. `allowSurrender` additionally gates surrender for
  * the specific hand (e.g. it is no longer a two-card hand). Pass
  * `ignoreDeviations` to get pure basic strategy regardless of the count.
+ * Zero indices are running-count plays, so pass `runningCount` when you have
+ * it; otherwise the true count stands in for its sign.
+ *
+ * A hand is checked for surrender first, then for a split, then played as
+ * its soft or hard total. `double` is returned whatever the number of cards:
+ * a caller that cannot double plays soft 18 and up as a stand and anything
+ * else as a hit.
  */
 export const getDetailedPlay = (
   pCards,
@@ -60,106 +72,70 @@ export const getDetailedPlay = (
     runningCount = null,
   } = {},
 ) => {
-  const h17 = rules ? Boolean(rules.dealerHitsSoft17) : true;
-  const das = rules ? Boolean(rules.doubleAfterSplit) : true;
+  const tables = getStrategyTables(rules);
   const surrenderOffered = (rules ? Boolean(rules.lateSurrender) : true) && allowSurrender;
 
-  const dValue = getNumericValue(dUpCard);
-  const d = dValue === 11 ? 11 : dValue;
+  const d = getNumericValue(dUpCard);
   const p = calculateTotal(pCards);
   const isPair = pCards.length === 2 && getNumericValue(pCards[0]) === getNumericValue(pCards[1]);
+  const pairValue = isPair ? getNumericValue(pCards[0]) : null;
   const isSoft = isSoftHand(pCards);
-  const isPairOfEights = isPair && getNumericValue(pCards[0]) === 8;
-  const isPairOfTens = isPair && getNumericValue(pCards[0]) === 10;
-  const zeroIndexCount = Number.isFinite(runningCount) ? runningCount : tc;
+  const rc = Number.isFinite(runningCount) ? runningCount : tc;
+  const versus = `vs ${d === 11 ? 'Ace' : d}`;
 
-  if (!ignoreDeviations) {
-    const deviation = getDeviationPlay({
-      allowSurrender: surrenderOffered,
-      dealer: d,
-      isPair,
-      isPairOfTens,
-      isSoft,
-      total: p,
-      trueCount: tc,
-      zeroIndexCount,
-    }, rules);
-    if (deviation) return deviation;
-  }
+  // Index plays that fired on the way to the decision, and those that did not.
+  const fired = [];
+  const pending = [];
+  const read = (cell, label, declined) => {
+    if (!cell) return 'none';
+    if (!cell.index || ignoreDeviations) return cell.base;
+    const applies = indexApplies(cell.index, tc, rc);
+    const verb = VERB[cell.index.action];
+    const text = `${verb ? capitalize(verb) : declined} ${indexPhrase(cell.index)}`;
+    if (applies) fired.push({ base: cell.base, label, text });
+    else pending.push(text);
+    return applies ? cell.index.action : cell.base;
+  };
 
-  // Late surrender on the original two cards, after count-index overrides.
+  const finish = (action, label) => {
+    const last = fired[fired.length - 1];
+    const sentences = fired.slice(0, last && last.label === label ? -1 : fired.length)
+      .map(entry => `${entry.label} ${versus}: ${entry.text.charAt(0).toLowerCase()}${entry.text.slice(1)}.`);
+    if (last && last.label === label) {
+      const basicVerb = VERB[last.base];
+      const instead = basicVerb ? ` (basic strategy ${basicVerb === 'hit' ? 'hits' : `${basicVerb}s`})` : '';
+      sentences.push(`${label} ${versus}: ${last.text.charAt(0).toLowerCase()}${last.text.slice(1)}${instead}.`);
+    } else {
+      sentences.push(`${label} ${versus}: ${action}.`);
+    }
+    pending.forEach(text => sentences.push(`${text}.`));
+    return { action, rule: sentences.join(' '), type: fired.length > 0 ? DEVIATION : BASIC };
+  };
+
+  const hardLabel = `Hard ${p}`;
+
+  // Late surrender on the original two cards. 8,8 has its own row; any other
+  // pair is looked up by its total.
   if (surrenderOffered && pCards.length === 2 && !isSoft) {
-    if (isPairOfEights && d === 11 && h17) {
-      return basic('surrender', 'Surrender 8s against an Ace when the dealer hits soft 17.');
-    }
-    if (!isPairOfEights && p === 16 && d >= 9) {
-      return basic('surrender', 'Surrender hard 16 against 9, 10, or Ace.');
-    }
-    if (p === 17 && d === 11 && h17) {
-      return basic('surrender', 'Surrender hard 17 against an Ace when the dealer hits soft 17.');
-    }
-    if (p === 15 && d === 10 && (ignoreDeviations || zeroIndexCount >= 0)) {
-      return ignoreDeviations
-        ? basic('surrender', 'Surrender hard 15 against a 10.')
-        : { action: 'surrender', type: 'Surrender Index', rule: 'Surrender hard 15 vs 10 at a running count of 0 or higher.' };
-    }
-    if (p === 15 && d === 11 && h17 && ignoreDeviations) {
-      return basic('surrender', 'Surrender hard 15 against an Ace when the dealer hits soft 17.');
+    const hand = pairValue === 8 ? '8,8' : String(p);
+    const label = pairValue === 8 ? '8,8' : hardLabel;
+    if (read(cellAt(tables.surrender, hand, d), label, 'No surrender') === 'surrender') {
+      return finish('surrender', label);
     }
   }
 
-  // Pairs
   if (isPair) {
-    const v = getNumericValue(pCards[0]);
-    if (v === 11 || v === 8) return basic('split', 'Always split Aces and 8s.');
-    if (v === 10) return basic('stand', 'Never split 20.');
-    if (v === 9) return basic((d === 7 || d === 10 || d === 11) ? 'stand' : 'split', 'Split 9s except vs 7, 10, Ace.');
-    if (v === 7) return basic(d <= 7 ? 'split' : 'hit', 'Split 7s vs dealer 2-7.');
-    if (v === 6) {
-      const low = das ? 2 : 3;
-      return basic(d >= low && d <= 6 ? 'split' : 'hit', das ? 'Split 6s vs dealer 2-6.' : 'Split 6s vs dealer 3-6 without double after split.');
-    }
-    if (v === 5) return basic(d <= 9 ? 'double' : 'hit', 'Double 5s like hard 10.');
-    if (v === 4) {
-      return das
-        ? basic((d === 5 || d === 6) ? 'split' : 'hit', 'Split 4s vs 5-6 when double after split is allowed.')
-        : basic('hit', 'Never split 4s without double after split; play as hard 8.');
-    }
-    if (v === 3 || v === 2) {
-      const low = das ? 2 : 4;
-      return basic(d >= low && d <= 7 ? 'split' : 'hit', das ? 'Split 2s/3s vs dealer 2-7.' : 'Split 2s/3s vs dealer 4-7 without double after split.');
+    const label = pairName(pairValue);
+    if (read(cellAt(tables.pairs, pairValue, d), label, 'No split') === 'split') {
+      return finish('split', label);
     }
   }
 
-  // Soft totals
   if (isSoft) {
-    if (p >= 20) return basic('stand', 'Always stand on soft 20+.');
-    if (p === 19) {
-      return h17
-        ? basic(d === 6 ? 'double' : 'stand', 'Double soft 19 vs 6 when the dealer hits soft 17; otherwise stand.')
-        : basic('stand', 'Stand on soft 19.');
-    }
-    if (p === 18) {
-      const doubleLow = h17 ? 2 : 3;
-      if (d >= doubleLow && d <= 6) return basic('double', h17 ? 'Double soft 18 vs 2-6.' : 'Double soft 18 vs 3-6.');
-      return basic(d <= 8 ? 'stand' : 'hit', 'Stand soft 18 vs 2, 7, 8; hit vs 9-Ace.');
-    }
-    if (p === 17) return basic((d >= 3 && d <= 6) ? 'double' : 'hit', 'Double soft 17 vs 3-6, otherwise hit.');
-    if (p >= 15) return basic((d >= 4 && d <= 6) ? 'double' : 'hit', 'Double soft 15/16 vs 4-6.');
-    if (p >= 13) return basic((d >= 5 && d <= 6) ? 'double' : 'hit', 'Double soft 13/14 vs 5-6.');
-    return basic('hit', 'Always hit soft totals 13 and under.');
+    if (p < 13) return finish('hit', `Soft ${p}`);
+    return finish(read(cellAt(tables.soft, p, d), `Soft ${p}`), `Soft ${p}`);
   }
-
-  // Hard totals
-  if (p >= 17) return basic('stand', 'Always stand on hard 17+.');
-  if (p >= 13 && d <= 6) return basic('stand', 'Stand on hard 13-16 against dealer bust card (2-6).');
-  if (p === 12 && d >= 4 && d <= 6) return basic('stand', 'Stand on 12 vs 4-6.');
-  if (p === 11) {
-    if (d === 11 && !h17) return basic('hit', 'Hit 11 against an Ace when the dealer stands on soft 17.');
-    return basic('double', 'Always double down on 11.');
-  }
-  if (p === 10 && d <= 9) return basic('double', 'Double down on 10 vs 2-9.');
-  if (p === 9 && d >= 3 && d <= 6) return basic('double', 'Double down on 9 vs 3-6.');
-
-  return basic('hit', 'Hit stiff totals against strong dealer upcards.');
+  if (p >= 18) return finish('stand', hardLabel);
+  if (p <= 6) return finish('hit', hardLabel);
+  return finish(read(cellAt(tables.hard, p, d), hardLabel), hardLabel);
 };

@@ -71,7 +71,7 @@ describe('Blackjack Engine Logic & Strategy Tests', () => {
       playerHand,
       dealerUpCard,
       0,
-      { allowSurrender: false },
+      { allowSurrender: false, runningCount: 1 },
     ).action).toBe('stand');
   });
 
@@ -85,7 +85,7 @@ describe('Blackjack Engine Logic & Strategy Tests', () => {
     expect(getDetailedPlay([new Card('♥', '10'), new Card('♠', '5')], ace, -1).action).toBe('surrender');
     expect(getDetailedPlay([new Card('♥', '8'), new Card('♠', '8')], ace, 0).action).toBe('surrender');
     expect(getDetailedPlay([new Card('♥', '8'), new Card('♠', '8')], nine, 0).action).toBe('split');
-    expect(getDetailedPlay([new Card('♥', '10'), new Card('♠', '4')], ten, 3).action).toBe('surrender');
+    expect(getDetailedPlay([new Card('♥', '10'), new Card('♠', '4')], ten, 4).action).toBe('surrender');
   });
 
   test('Strategy engine: always splits aces and eights', () => {
@@ -111,7 +111,7 @@ describe('Blackjack Engine Logic & Strategy Tests', () => {
     const evaluation = getDetailedPlay(playerHand, dealerKing, 2);
 
     expect(evaluation.action).toBe('hit');
-    expect(evaluation.rule).toBe('Double soft 17 vs 3-6, otherwise hit.');
+    expect(evaluation.rule).toBe('Soft 17 vs 10: hit.');
   });
 
   test('Strategy engine: treats a multi-card ace as hard once it is no longer usable', () => {

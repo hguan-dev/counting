@@ -1,296 +1,108 @@
-const result = (action, rule, type = 'Full Hi-Lo Deviation') => ({ action, rule, type });
+import { cellAt, gameOf, getStrategyTables, indexApplies, indexCode, indexPhrase } from './strategyTables';
 
-const isHard = ({ isPair, isSoft }) => !isPair && !isSoft;
+const DEALERS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+const HARD_TOTALS = [17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7];
+const SOFT_TOTALS = [21, 20, 19, 18, 17, 16, 15, 14, 13];
+const PAIR_VALUES = [11, 10, 9, 8, 7, 6, 5, 4, 3, 2];
+const SURRENDER_HANDS = ['17', '16', '15', '14', '8,8'];
 
-export const HI_LO_DEVIATIONS = [
-  {
-    category: 'Surrender',
-    matchup: '16 vs 8',
-    index: 'Surrender at TC +4+',
-    cell: { code: 'R ≥ +4', dealer: 8, hand: '16', surrender: 'with' },
-    when: context => context.allowSurrender && isHard(context) && context.total === 16 && context.dealer === 8 && context.trueCount >= 4,
-    play: result('surrender', 'Surrender hard 16 vs 8 at TC +4 or higher.'),
-  },
-  {
-    category: 'Surrender',
-    matchup: '16 vs 9',
-    index: 'Hit at TC −1 or lower',
-    cell: { code: 'H ≤ −1', dealer: 9, hand: '16', surrender: 'with' },
-    when: context => context.allowSurrender && isHard(context) && context.total === 16 && context.dealer === 9 && context.trueCount <= -1,
-    play: result('hit', 'At TC −1 or lower, hit hard 16 vs 9 instead of surrendering.'),
-  },
-  {
-    category: 'Surrender',
-    matchup: '16 vs 10',
-    index: 'Hit at TC −3 or lower',
-    cell: { code: 'H ≤ −3', dealer: 10, hand: '16', surrender: 'with' },
-    when: context => context.allowSurrender && isHard(context) && context.total === 16 && context.dealer === 10 && context.trueCount <= -3,
-    play: result('hit', 'At the extended TC −3 index or lower, hit hard 16 vs 10 instead of surrendering.', 'Extended Hi-Lo Deviation'),
-  },
-  {
-    category: 'Surrender',
-    matchup: '15 vs 9',
-    index: 'Surrender at TC +2+',
-    cell: { code: 'R ≥ +2', dealer: 9, hand: '15', surrender: 'with' },
-    when: context => context.allowSurrender && isHard(context) && context.total === 15 && context.dealer === 9 && context.trueCount >= 2,
-    play: result('surrender', 'Surrender hard 15 vs 9 at TC +2 or higher.'),
-  },
-  {
-    category: 'Surrender',
-    matchup: '15 vs 10',
-    index: 'Hit at a negative running count',
-    cell: { code: 'H RC<0', dealer: 10, hand: '15', surrender: 'with' },
-    when: context => context.allowSurrender && isHard(context) && context.total === 15 && context.dealer === 10 && context.zeroIndexCount < 0,
-    play: result('hit', 'With a negative running count, hit hard 15 vs 10 instead of surrendering.'),
-  },
-  {
-    category: 'Surrender',
-    game: 'H17',
-    matchup: '15 vs Ace',
-    index: 'Surrender at TC −1+',
-    cell: { code: 'R ≥ −1', dealer: 11, hand: '15', surrender: 'with' },
-    when: context => context.allowSurrender && isHard(context) && context.total === 15 && context.dealer === 11 && context.trueCount >= -1,
-    play: result('surrender', 'Surrender hard 15 vs Ace at TC −1 or higher when the dealer hits soft 17.'),
-  },
-  {
-    category: 'Surrender',
-    game: 'S17',
-    matchup: '15 vs Ace',
-    index: 'Surrender at TC +2+',
-    cell: { code: 'R ≥ +2', dealer: 11, hand: '15', surrender: 'with' },
-    when: context => context.allowSurrender && isHard(context) && context.total === 15 && context.dealer === 11 && context.trueCount >= 2,
-    play: result('surrender', 'Surrender hard 15 vs Ace at TC +2 or higher when the dealer stands on soft 17.'),
-  },
-  {
-    category: 'Surrender',
-    matchup: '14 vs 10',
-    index: 'Surrender at TC +3+',
-    cell: { code: 'R ≥ +3', dealer: 10, hand: '14', surrender: 'with' },
-    when: context => context.allowSurrender && isHard(context) && context.total === 14 && context.dealer === 10 && context.trueCount >= 3,
-    play: result('surrender', 'Surrender hard 14 vs 10 at TC +3 or higher.'),
-  },
-  {
-    category: 'Hard totals',
-    matchup: '16 vs 9',
-    index: 'Stand at TC +4+',
-    cell: { code: 'S ≥ +4', dealer: 9, hand: '16', surrender: 'without' },
-    when: context => !context.allowSurrender && isHard(context) && context.total === 16 && context.dealer === 9 && context.trueCount >= 4,
-    play: result('stand', 'When surrender is unavailable, stand on hard 16 vs 9 at TC +4 or higher.'),
-  },
-  {
-    category: 'Hard totals',
-    matchup: '16 vs 10',
-    index: 'Stand at RC 0+',
-    cell: { code: 'S RC≥0', dealer: 10, hand: '16', surrender: 'without' },
-    when: context => !context.allowSurrender && isHard(context) && context.total === 16 && context.dealer === 10 && context.zeroIndexCount >= 0,
-    play: result('stand', 'When surrender is unavailable, stand on hard 16 vs 10 at a running count of 0 or higher.'),
-  },
-  {
-    category: 'Hard totals',
-    game: 'H17',
-    matchup: '16 vs Ace',
-    index: 'Stand at TC +3+',
-    cell: { code: 'S ≥ +3', dealer: 11, hand: '16', surrender: 'without' },
-    when: context => !context.allowSurrender && isHard(context) && context.total === 16 && context.dealer === 11 && context.trueCount >= 3,
-    play: result('stand', 'When surrender is unavailable, stand on hard 16 vs Ace at TC +3 or higher.'),
-  },
-  {
-    category: 'Hard totals',
-    matchup: '15 vs 10',
-    index: 'Stand at TC +4+',
-    cell: { code: 'S ≥ +4', dealer: 10, hand: '15', surrender: 'without' },
-    when: context => !context.allowSurrender && isHard(context) && context.total === 15 && context.dealer === 10 && context.trueCount >= 4,
-    play: result('stand', 'When surrender is unavailable, stand on hard 15 vs 10 at TC +4 or higher.'),
-  },
-  {
-    category: 'Hard totals',
-    game: 'H17',
-    matchup: '15 vs Ace',
-    index: 'Stand at TC +5+',
-    cell: { code: 'S ≥ +5', dealer: 11, hand: '15', surrender: 'without' },
-    when: context => !context.allowSurrender && isHard(context) && context.total === 15 && context.dealer === 11 && context.trueCount >= 5,
-    play: result('stand', 'When surrender is unavailable, stand on hard 15 vs Ace at TC +5 or higher.'),
-  },
-  {
-    category: 'Hard totals',
-    matchup: '13 vs 2',
-    index: 'Hit at TC −1 or lower',
-    cell: { code: 'H ≤ −1', dealer: 2, hand: '13', surrender: null },
-    when: context => isHard(context) && context.total === 13 && context.dealer === 2 && context.trueCount <= -1,
-    play: result('hit', 'Hit hard 13 vs 2 at TC −1 or lower.'),
-  },
-  {
-    category: 'Hard totals',
-    matchup: '12 vs 2',
-    index: 'Stand at TC +3+',
-    cell: { code: 'S ≥ +3', dealer: 2, hand: '12', surrender: null },
-    when: context => isHard(context) && context.total === 12 && context.dealer === 2 && context.trueCount >= 3,
-    play: result('stand', 'Stand on hard 12 vs 2 at TC +3 or higher.'),
-  },
-  {
-    category: 'Hard totals',
-    matchup: '12 vs 3',
-    index: 'Stand at TC +2+',
-    cell: { code: 'S ≥ +2', dealer: 3, hand: '12', surrender: null },
-    when: context => isHard(context) && context.total === 12 && context.dealer === 3 && context.trueCount >= 2,
-    play: result('stand', 'Stand on hard 12 vs 3 at TC +2 or higher.'),
-  },
-  {
-    category: 'Hard totals',
-    matchup: '12 vs 4',
-    index: 'Hit at a negative running count',
-    cell: { code: 'H RC<0', dealer: 4, hand: '12', surrender: null },
-    when: context => isHard(context) && context.total === 12 && context.dealer === 4 && context.zeroIndexCount < 0,
-    play: result('hit', 'Hit hard 12 vs 4 whenever the running count is negative.'),
-  },
-  {
-    category: 'Doubling',
-    game: 'S17',
-    matchup: '11 vs Ace',
-    index: 'Double at TC +1+',
-    cell: { code: 'D ≥ +1', dealer: 11, hand: '11', surrender: null },
-    when: context => isHard(context) && context.total === 11 && context.dealer === 11 && context.trueCount >= 1,
-    play: result('double', 'Double hard 11 vs Ace at TC +1 or higher when the dealer stands on soft 17.'),
-  },
-  {
-    category: 'Doubling',
-    matchup: '10 vs 10',
-    index: 'Double at TC +4+',
-    cell: { code: 'D ≥ +4', dealer: 10, hand: '10', surrender: null },
-    when: context => isHard(context) && context.total === 10 && context.dealer === 10 && context.trueCount >= 4,
-    play: result('double', 'Double hard 10 vs 10 at TC +4 or higher.'),
-  },
-  {
-    category: 'Doubling',
-    game: 'H17',
-    matchup: '10 vs Ace',
-    index: 'Double at TC +3+',
-    cell: { code: 'D ≥ +3', dealer: 11, hand: '10', surrender: null },
-    when: context => isHard(context) && context.total === 10 && context.dealer === 11 && context.trueCount >= 3,
-    play: result('double', 'Double hard 10 vs Ace at TC +3 or higher when the dealer hits soft 17.'),
-  },
-  {
-    category: 'Doubling',
-    game: 'S17',
-    matchup: '10 vs Ace',
-    index: 'Double at TC +4+',
-    cell: { code: 'D ≥ +4', dealer: 11, hand: '10', surrender: null },
-    when: context => isHard(context) && context.total === 10 && context.dealer === 11 && context.trueCount >= 4,
-    play: result('double', 'Double hard 10 vs Ace at TC +4 or higher when the dealer stands on soft 17.'),
-  },
-  {
-    category: 'Doubling',
-    matchup: '9 vs 2',
-    index: 'Double at TC +1+',
-    cell: { code: 'D ≥ +1', dealer: 2, hand: '9', surrender: null },
-    when: context => isHard(context) && context.total === 9 && context.dealer === 2 && context.trueCount >= 1,
-    play: result('double', 'Double hard 9 vs 2 at TC +1 or higher.'),
-  },
-  {
-    category: 'Doubling',
-    matchup: '9 vs 7',
-    index: 'Double at TC +3+',
-    cell: { code: 'D ≥ +3', dealer: 7, hand: '9', surrender: null },
-    when: context => isHard(context) && context.total === 9 && context.dealer === 7 && context.trueCount >= 3,
-    play: result('double', 'Double hard 9 vs 7 at TC +3 or higher.'),
-  },
-  {
-    category: 'Doubling',
-    matchup: '8 vs 6',
-    index: 'Double at TC +2+',
-    cell: { code: 'D ≥ +2', dealer: 6, hand: '8', surrender: null },
-    when: context => isHard(context) && context.total === 8 && context.dealer === 6 && context.trueCount >= 2,
-    play: result('double', 'Double hard 8 vs 6 at TC +2 or higher.'),
-  },
-  {
-    category: 'Soft totals',
-    matchup: 'A,8 vs 4',
-    index: 'Double at TC +3+',
-    cell: { code: 'D ≥ +3', dealer: 4, hand: 'A,8', surrender: null },
-    when: context => context.isSoft && context.total === 19 && context.dealer === 4 && context.trueCount >= 3,
-    play: result('double', 'Double soft 19 vs 4 at TC +3 or higher.'),
-  },
-  {
-    category: 'Soft totals',
-    matchup: 'A,8 vs 5',
-    index: 'Double at TC +1+',
-    cell: { code: 'D ≥ +1', dealer: 5, hand: 'A,8', surrender: null },
-    when: context => context.isSoft && context.total === 19 && context.dealer === 5 && context.trueCount >= 1,
-    play: result('double', 'Double soft 19 vs 5 at TC +1 or higher.'),
-  },
-  {
-    category: 'Soft totals',
-    game: 'H17',
-    matchup: 'A,8 vs 6',
-    index: 'Stand at a negative running count',
-    cell: { code: 'S RC<0', dealer: 6, hand: 'A,8', surrender: null },
-    when: context => context.isSoft && context.total === 19 && context.dealer === 6 && context.zeroIndexCount < 0,
-    play: result('stand', 'Stand on soft 19 vs 6 when the running count is negative; otherwise double.'),
-  },
-  {
-    category: 'Soft totals',
-    game: 'S17',
-    matchup: 'A,8 vs 6',
-    index: 'Double at TC +1+',
-    cell: { code: 'D ≥ +1', dealer: 6, hand: 'A,8', surrender: null },
-    when: context => context.isSoft && context.total === 19 && context.dealer === 6 && context.trueCount >= 1,
-    play: result('double', 'Double soft 19 vs 6 at TC +1 or higher when the dealer stands on soft 17.'),
-  },
-  {
-    category: 'Soft totals',
-    matchup: 'A,6 vs 2',
-    index: 'Double at TC +1+',
-    cell: { code: 'D ≥ +1', dealer: 2, hand: 'A,6', surrender: null },
-    when: context => context.isSoft && context.total === 17 && context.dealer === 2 && context.trueCount >= 1,
-    play: result('double', 'Double soft 17 vs 2 at TC +1 or higher.'),
-  },
-  {
-    category: 'Splitting',
-    matchup: '10,10 vs 4',
-    index: 'Split at TC +6+',
-    cell: { code: 'P ≥ +6', dealer: 4, hand: '10,10', surrender: null },
-    when: context => context.isPairOfTens && context.dealer === 4 && context.trueCount >= 6,
-    play: result('split', 'Split tens vs 4 at TC +6 or higher.'),
-  },
-  {
-    category: 'Splitting',
-    matchup: '10,10 vs 5',
-    index: 'Split at TC +5+',
-    cell: { code: 'P ≥ +5', dealer: 5, hand: '10,10', surrender: null },
-    when: context => context.isPairOfTens && context.dealer === 5 && context.trueCount >= 5,
-    play: result('split', 'Split tens vs 5 at TC +5 or higher.'),
-  },
-  {
-    category: 'Splitting',
-    matchup: '10,10 vs 6',
-    index: 'Split at TC +4+',
-    cell: { code: 'P ≥ +4', dealer: 6, hand: '10,10', surrender: null },
-    when: context => context.isPairOfTens && context.dealer === 6 && context.trueCount >= 4,
-    play: result('split', 'Split tens vs 6 at TC +4 or higher.'),
-  },
-];
+const LETTER = { double: 'D', hit: 'H', split: 'P', stand: 'S', surrender: 'R' };
+const VERB = { double: 'Double', hit: 'Hit', split: 'Split', stand: 'Stand', surrender: 'Surrender' };
 
-const gameOf = rules => (rules && rules.dealerHitsSoft17 === false ? 'S17' : 'H17');
 const surrenderOf = rules => !rules || rules.lateSurrender !== false;
+const dasOf = rules => (rules ? Boolean(rules.doubleAfterSplit) : true);
+const dealerName = dealer => (dealer === 11 ? 'Ace' : String(dealer));
+export const pairHand = value => (value === 11 ? 'A,A' : `${value},${value}`);
+export const softHand = total => `A,${total - 11}`;
 
-/**
- * The index set for a table. Entries without a `game` apply to both H17 and
- * S17. Without late surrender the surrender-game indices drop out and only
- * the no-surrender ones remain; with it both stay, because split and
- * three-card hands still play the no-surrender indices.
- */
-export const getDeviations = (rules) => {
-  const game = gameOf(rules);
-  const surrender = surrenderOf(rules);
-  return HI_LO_DEVIATIONS.filter(deviation => (
-    (!deviation.game || deviation.game === game)
-    && (surrender || deviation.cell.surrender !== 'with')
-  ));
+// What a hand does once an index tells it not to surrender or not to split:
+// it plays its hard total at that same count.
+const hardPlayAt = (tables, total, dealer, index) => {
+  if (total >= 18) return 'stand';
+  const cell = cellAt(tables.hard, total, dealer);
+  if (!cell) return 'hit';
+  const runningCount = index.n === 0 ? (index.sign === '+' ? 1 : -1) : index.n;
+  return cell.index && indexApplies(cell.index, index.n, runningCount) ? cell.index.action : cell.base;
 };
 
-export const getDeviationPlay = (context, rules = null) => (
-  getDeviations(rules).find(deviation => deviation.when(context))?.play || null
-);
+const entry = ({ action, category, dealer, hand, index, surrender }) => ({
+  category,
+  matchup: `${hand} vs ${dealerName(dealer)}`,
+  index: `${VERB[action]} ${indexPhrase(index)}`,
+  cell: { code: `${LETTER[action]} ${indexCode(index)}`, dealer, hand, surrender },
+  play: { action },
+});
+
+/**
+ * Every index play for a table, in chart order. Surrender indices are tagged
+ * `with` and drop out when late surrender is not offered. A hard-total or
+ * pair index on a hand that could also surrender is tagged `without`: it is
+ * what a split or three-card hand plays, and what every hand plays at a
+ * table without surrender.
+ */
+export const getDeviations = (rules) => {
+  const tables = getStrategyTables(rules);
+  const offered = surrenderOf(rules);
+  const canSurrender = (hand, dealer) => {
+    const cell = cellAt(tables.surrender, hand, dealer);
+    return Boolean(cell && (cell.base === 'surrender' || cell.index));
+  };
+  const list = [];
+
+  if (offered) {
+    SURRENDER_HANDS.forEach((hand) => {
+      DEALERS.forEach((dealer) => {
+        const cell = cellAt(tables.surrender, hand, dealer);
+        if (!cell?.index) return;
+        const total = hand === '8,8' ? 16 : Number(hand);
+        const action = cell.index.action === 'surrender' ? 'surrender' : hardPlayAt(tables, total, dealer, cell.index);
+        list.push(entry({ action, category: 'Surrender', dealer, hand, index: cell.index, surrender: 'with' }));
+      });
+    });
+  }
+
+  HARD_TOTALS.forEach((total) => {
+    DEALERS.forEach((dealer) => {
+      const cell = cellAt(tables.hard, total, dealer);
+      if (!cell?.index) return;
+      const doubling = cell.base === 'double' || cell.index.action === 'double';
+      list.push(entry({
+        action: cell.index.action,
+        category: doubling ? 'Doubling' : 'Hard totals',
+        dealer,
+        hand: String(total),
+        index: cell.index,
+        surrender: canSurrender(String(total), dealer) ? 'without' : null,
+      }));
+    });
+  });
+
+  SOFT_TOTALS.forEach((total) => {
+    DEALERS.forEach((dealer) => {
+      const cell = cellAt(tables.soft, total, dealer);
+      if (!cell?.index) return;
+      list.push(entry({ action: cell.index.action, category: 'Soft totals', dealer, hand: softHand(total), index: cell.index, surrender: null }));
+    });
+  });
+
+  PAIR_VALUES.forEach((value) => {
+    DEALERS.forEach((dealer) => {
+      const cell = cellAt(tables.pairs, value, dealer);
+      if (!cell?.index) return;
+      const action = cell.index.action === 'split' ? 'split' : hardPlayAt(tables, value * 2, dealer, cell.index);
+      list.push(entry({
+        action,
+        category: 'Splitting',
+        dealer,
+        hand: pairHand(value),
+        index: cell.index,
+        surrender: value === 8 && canSurrender('8,8', dealer) ? 'without' : null,
+      }));
+    });
+  });
+
+  return list;
+};
 
 export const getDeviationGuideGroups = (rules) => {
   const deviations = getDeviations(rules);
@@ -298,7 +110,7 @@ export const getDeviationGuideGroups = (rules) => {
   return [
     {
       title: 'Insurance',
-      rows: [['Insurance / even money', 'Take at TC +3+']],
+      rows: [['Insurance / even money', 'Take at TC +3 or higher']],
     },
     ...['Surrender', 'Hard totals', 'Doubling', 'Soft totals', 'Splitting'].map(category => ({
       title: category,
@@ -315,5 +127,12 @@ export const getDeviationGuideGroups = (rules) => {
 };
 
 export const describeIndexSet = rules => (
-  `Six-deck ${gameOf(rules)}, ${surrenderOf(rules) ? 'late surrender' : 'no surrender'} indices`
+  `Expanded ${gameOf(rules)} indices, ${dasOf(rules) ? 'DAS' : 'no DAS'}, ${surrenderOf(rules) ? 'late surrender' : 'no surrender'}`
 );
+
+/** Chart rows in display order: [hand key, row label]. */
+export const DEVIATION_ROWS = [
+  ...HARD_TOTALS.map(total => [String(total), `Hard ${total}`]),
+  ...SOFT_TOTALS.map(total => [softHand(total), softHand(total)]),
+  ...PAIR_VALUES.map(value => [pairHand(value), pairHand(value)]),
+];
