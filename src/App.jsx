@@ -67,6 +67,8 @@ const formatMoney = amount => `$${amount.toLocaleString('en-US', { maximumFracti
 
 // At this true count or lower the table is not worth a bet: leave or sit out.
 const LEAVE_TRUE_COUNT = -3;
+// How far the count a bet is sized for may sit from the exact true count.
+const BET_COUNT_TOLERANCE = 0.6;
 
 // Length of the shuffle animation in index.css (riffle, square, cut, to the shoe).
 const SHUFFLE_MS = 3050;
@@ -539,7 +541,19 @@ export default function App({ renderGameSwitch = null }) {
     const recommendedWager = Math.max(BET_UNIT, limits.min, getSpreadBet(betSpread, sizingTrueCount));
     // The spot count is graded only when the spread says where to play two.
     const recommendedSpots = Number.isInteger(betSpread.twoFrom) ? getSpreadSpots(betSpread, sizingTrueCount) : numHands;
-    const hasSizingMistake = activeBets.some(bet => bet !== recommendedWager) || recommendedSpots !== numHands;
+    // A bet sized for a whole count within 0.6 of the exact one is fine, so
+    // true 2.4 bet as +3 or true 1.6 bet as +1 is not a mistake.
+    const exactTrueCount = shoeIsDone()
+      ? 0
+      : shoeRef.current.visibleRunningCount / Math.max(0.25, shoeRef.current.decksRemaining);
+    const matchesSpreadAt = (trueCount) => {
+      const wager = Math.max(BET_UNIT, limits.min, getSpreadBet(betSpread, trueCount));
+      const spots = Number.isInteger(betSpread.twoFrom) ? getSpreadSpots(betSpread, trueCount) : numHands;
+      return spots === numHands && activeBets.every(bet => bet === wager);
+    };
+    const hasSizingMistake = ![Math.floor(exactTrueCount), Math.ceil(exactTrueCount)]
+      .filter(count => Math.abs(count - exactTrueCount) <= BET_COUNT_TOLERANCE + 1e-9)
+      .some(matchesSpreadAt);
     const sheetSitsOut = getSpreadBet(betSpread, sizingTrueCount) <= 0;
     const gradeBet = (mistake) => {
       if (betGradedRef.current) return;

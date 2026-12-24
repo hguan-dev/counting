@@ -95,22 +95,17 @@ export default function SessionOverlay({ session, live = false, onClose }) {
     const mainBottom = MAIN_HEIGHT - 26;
     const xFor = index => PAD.left + (points.length === 1 ? 0 : (index / (points.length - 1)) * plotWidth);
     const pnlY = value => mainTop + ((ceiling - value) / (ceiling - floor)) * (mainBottom - mainTop);
-    const accuracyOf = point => (point.decisions > 0 ? (point.decisions - point.mistakes) / point.decisions : null);
-    const accY = value => mainTop + (1 - value) * (mainBottom - mainTop);
     const tcLimit = Math.max(4, ...points.map(point => Math.abs(point.trueCount || 0)));
     const countMid = COUNT_HEIGHT / 2;
     const tcY = value => countMid - (value / tcLimit) * (COUNT_HEIGHT / 2 - 10);
 
     const pnlPoints = points.map((point, index) => [xFor(index), pnlY(point.cumulativePnl)]);
-    const accPoints = points
-      .map((point, index) => (accuracyOf(point) === null ? null : [xFor(index), accY(accuracyOf(point))]))
-      .filter(Boolean);
     const linePath = smoothPath(pnlPoints);
     const areaPath = pnlPoints.length > 1
       ? `${linePath} L ${pnlPoints[pnlPoints.length - 1][0]} ${pnlY(0)} L ${pnlPoints[0][0]} ${pnlY(0)} Z`
       : '';
     return {
-      accPoints, accY, areaPath, ceiling, countMid, floor, linePath, plotWidth, pnlPoints, pnlY,
+      areaPath, ceiling, countMid, floor, linePath, plotWidth, pnlPoints, pnlY,
       points, tcLimit, tcY, xFor, zeroY: pnlY(0),
       pnlTicks: niceTicks(floor, ceiling, 4),
     };
@@ -160,18 +155,16 @@ export default function SessionOverlay({ session, live = false, onClose }) {
         {hands.length === 0 ? (
           <div className="session-overlay-empty">
             <strong>No settled hands yet.</strong>
-            <span>The graph fills in as you play: P&amp;L, running accuracy, and the true count at each hand.</span>
+            <span>The graph fills in as you play: P&amp;L and the true count at each hand.</span>
           </div>
         ) : (
           <div className="session-graph" onPointerLeave={() => setHoverIndex(null)}>
             <div className="session-legend">
               <span><i className="legend-pnl" /> Realized P&amp;L</span>
-              <span><i className="legend-acc" /> Running accuracy</span>
               <span><i className="legend-count" /> True count</span>
               {hovered && hoverIndex > 0 && (
                 <span className="session-hover">
                   Hand {hovered.handNumber}: {signedMoney(hovered.net || 0)} · cum {signedMoney(hovered.cumulativePnl)}
-                  {hovered.decisions ? ` · acc ${Math.round(((hovered.decisions - hovered.mistakes) / hovered.decisions) * 100)}%` : ''}
                   {` · TC ${hovered.trueCount > 0 ? '+' : ''}${hovered.trueCount}`}
                 </span>
               )}
@@ -195,13 +188,9 @@ export default function SessionOverlay({ session, live = false, onClose }) {
                   <text className="chart-axis-label" x={PAD.left - 8} y={model.pnlY(tick) + 4} textAnchor="end">{signedMoney(tick)}</text>
                 </g>
               ))}
-              {[0.5, 0.75, 1].map(value => (
-                <text key={value} className="chart-axis-label chart-axis-acc" x={WIDTH - PAD.right + 8} y={model.accY(value) + 4}>{Math.round(value * 100)}%</text>
-              ))}
               <line className="chart-zero" x1={PAD.left} x2={WIDTH - PAD.right} y1={model.zeroY} y2={model.zeroY} />
               {model.areaPath && <path className="chart-area" d={model.areaPath} fill="url(#pnl-fill)" />}
               <path className="chart-line chart-line-pnl" d={model.linePath} />
-              {model.accPoints.length > 1 && <path className="chart-line chart-line-acc" d={smoothPath(model.accPoints)} />}
 
               <g transform={`translate(0 ${MAIN_HEIGHT})`}>
                 <line className="chart-grid" x1={PAD.left} x2={WIDTH - PAD.right} y1={model.countMid} y2={model.countMid} />
