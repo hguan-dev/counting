@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { caretToEnd } from '../utils/caret';
 
 export default function CountDrillModal({ actualCount, trueCount, decksRemaining, onResolve }) {
   const [guess, setGuess] = useState('');
@@ -34,12 +35,13 @@ export default function CountDrillModal({ actualCount, trueCount, decksRemaining
               <input
                 autoFocus
                 aria-label="Your running count guess"
-                type="number"
+                type="text"
                 inputMode="numeric"
-                step="1"
+                autoComplete="off"
+                onFocus={event => caretToEnd(event.currentTarget)}
                 value={guess}
                 placeholder="0"
-                onChange={event => setGuess(event.target.value)}
+                onChange={event => setGuess(event.target.value.replace(/[^0-9-]/g, '').replace(/(?!^)-/g, ''))}
               />
               <button
                 type="button"
