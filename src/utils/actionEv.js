@@ -232,4 +232,26 @@ export const computeActionEvs = ({
   };
 };
 
+/**
+ * Action EVs that agree with the strategy chart. The tilt model's break-even
+ * counts sit within a count or so of the published indices, which are rounded
+ * and averaged over every way of holding the total, so near an index the raw
+ * model can prefer the other play. When it does, the figures are taken at the
+ * nearest count where the model and the chart agree, which puts the model's
+ * break-even on the chart's index.
+ */
+export const computeChartEvs = (params, chartAction) => {
+  const raw = computeActionEvs(params);
+  if (!chartAction || raw.best === chartAction || raw.evs[chartAction] === undefined) return raw;
+  const trueCount = Number.isFinite(params.trueCount) ? params.trueCount : 0;
+  for (let shift = 0.25; shift <= 8; shift += 0.25) {
+    for (const direction of [1, -1]) {
+      const shifted = computeActionEvs({ ...params, trueCount: trueCount + direction * shift });
+      if (shifted.best === chartAction) return { ...shifted, chartShift: direction * shift };
+    }
+  }
+  // Past the model's range (very high indices): leave its own figures alone.
+  return { ...raw, chartShift: null };
+};
+
 export const formatEv = value => `${value >= 0 ? '+' : '−'}${Math.abs(value * 100).toFixed(1)}%`;

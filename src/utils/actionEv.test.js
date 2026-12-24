@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { Card } from '../models/Card';
-import { computeActionEvs, getCountAdjustedRankProbabilities } from './actionEv';
+import { computeActionEvs, computeChartEvs, getCountAdjustedRankProbabilities } from './actionEv';
+import { getDetailedPlay } from './strategyEngine';
 
 const hand = (...values) => values.map(value => new Card('♠', value));
 const up = value => new Card('♥', value);
@@ -58,5 +59,40 @@ describe('action EVs at a neutral count', () => {
     const s17 = computeActionEvs({ dealerUpCard: up('6'), hitsSoft17: false, playerCards: hand('A', '7') });
     expect(s17.dealerBust).toBeLessThan(h17.dealerBust);
     expect(h17.evs.double).toBeGreaterThan(h17.evs.stand);
+  });
+});
+
+describe('chart-aligned EVs', () => {
+  const rules = { dealerHitsSoft17: true, doubleAfterSplit: true, lateSurrender: false };
+  const chartEvs = (cards, dealer, trueCount, runningCount) => {
+    const play = getDetailedPlay(cards, dealer, Math.round(trueCount), { allowSurrender: false, rules, runningCount }).action;
+    return { play, report: computeChartEvs({ dealerUpCard: dealer, playerCards: cards, trueCount }, play) };
+  };
+
+  test('16 vs 10 stands on any positive count and hits on any negative one', () => {
+    [0.2, 0.5, 1, 3].forEach((trueCount) => {
+      const { play, report } = chartEvs(hand('10', '6'), up('10'), trueCount, 1);
+      expect(play).toBe('stand');
+      expect(report.best).toBe('stand');
+      expect(report.evs.stand).toBeGreaterThanOrEqual(report.evs.hit);
+    });
+    const { play, report } = chartEvs(hand('10', '6'), up('10'), -0.3, -1);
+    expect(play).toBe('hit');
+    expect(report.best).toBe('hit');
+  });
+
+  test('the best play is the chart play for every two-card hand and count', () => {
+    const values = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'A'];
+    values.forEach((first, i) => values.slice(i).forEach((second) => {
+      if (first === '10' && second === 'A') return;
+      ['2', '6', '10', 'A'].forEach((dealer) => {
+        [-3, 0.5, 2, 5].forEach((trueCount) => {
+          const cards = hand(first, second);
+          const play = getDetailedPlay(cards, up(dealer), Math.round(trueCount), { allowSurrender: false, rules, runningCount: Math.sign(trueCount) }).action;
+          const report = computeChartEvs({ canSplit: first === second, dealerUpCard: up(dealer), playerCards: cards, trueCount }, play);
+          expect(report.best).toBe(play);
+        });
+      });
+    }));
   });
 });

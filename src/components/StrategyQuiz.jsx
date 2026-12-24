@@ -2,7 +2,7 @@ import { useState } from 'react';
 import PlayingCard from './PlayingCard';
 import { calculateTotal, isSoftHand } from '../utils/strategyEngine';
 import { buildQuizScenario } from '../utils/quizScenarios';
-import { computeActionEvs, formatEv } from '../utils/actionEv';
+import { computeChartEvs, formatEv } from '../utils/actionEv';
 
 export default function StrategyQuiz({ rules }) {
   const [scenario, setScenario] = useState(() => buildQuizScenario(rules));
@@ -18,7 +18,7 @@ export default function StrategyQuiz({ rules }) {
   const soft = isSoftHand(cards);
   const isCorrect = answer === evaluation.action;
   const evReport = answer
-    ? computeActionEvs({
+    ? computeChartEvs({
       canDouble: true,
       canSplit: isPair,
       canSurrender,
@@ -27,7 +27,7 @@ export default function StrategyQuiz({ rules }) {
       hitsSoft17: rules?.dealerHitsSoft17 !== false,
       playerCards: cards,
       trueCount,
-    })
+    }, evaluation.action)
     : null;
 
   const choices = [
@@ -94,7 +94,7 @@ export default function StrategyQuiz({ rules }) {
         <div className={`quiz-feedback ${isCorrect ? 'is-correct' : 'is-missed'}`}>
           <strong>
             {isCorrect
-              ? `Correct — ${evaluation.action}.`
+              ? `Correct: ${evaluation.action}.`
               : `Not quite. The play is ${evaluation.action}.`}
           </strong>
           <span className="quiz-rule"><b>{evaluation.type}:</b> {evaluation.rule}</span>

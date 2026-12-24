@@ -44,9 +44,15 @@ const entry = ({ action, category, dealer, hand, index, surrender }) => ({
 export const getDeviations = (rules) => {
   const tables = getStrategyTables(rules);
   const offered = surrenderOf(rules);
-  const canSurrender = (hand, dealer) => {
+  // Whether a two-card hand would already have surrendered at the count where
+  // `index` (a hard-total or pair index for the same hand) comes into play.
+  const canSurrender = (hand, dealer, index) => {
     const cell = cellAt(tables.surrender, hand, dealer);
-    return Boolean(cell && (cell.base === 'surrender' || cell.index));
+    if (!cell) return false;
+    if (!cell.index) return cell.base === 'surrender';
+    const runningCount = index.n === 0 ? (index.sign === '+' ? 1 : -1) : index.n;
+    const play = indexApplies(cell.index, index.n, runningCount) ? cell.index.action : cell.base;
+    return play === 'surrender';
   };
   const list = [];
 
@@ -73,7 +79,7 @@ export const getDeviations = (rules) => {
         dealer,
         hand: String(total),
         index: cell.index,
-        surrender: canSurrender(String(total), dealer) ? 'without' : null,
+        surrender: canSurrender(String(total), dealer, cell.index) ? 'without' : null,
       }));
     });
   });
@@ -97,7 +103,7 @@ export const getDeviations = (rules) => {
         dealer,
         hand: pairHand(value),
         index: cell.index,
-        surrender: value === 8 && canSurrender('8,8', dealer) ? 'without' : null,
+        surrender: value === 8 && canSurrender('8,8', dealer, cell.index) ? 'without' : null,
       }));
     });
   });

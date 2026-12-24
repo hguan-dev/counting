@@ -47,7 +47,7 @@ export class Shoe {
   }
 
   get trueCount() {
-    return Math.round(this.visibleRunningCount / Math.max(1, this.decksRemaining));
+    return Math.round(this.visibleRunningCount / Math.max(0.25, this.decksRemaining));
   }
 
   get decksRemaining() {
@@ -58,7 +58,9 @@ export class Shoe {
     return Math.round((1 - this.penetration) * this.totalCards);
   }
 
-  needsShuffle() {
-    return this.cards.length <= this.cutCardPosition;
+  // `minCards` is what the next round could use: a short shoe with a full
+  // table shuffles early instead of running dry in the middle of a hand.
+  needsShuffle(minCards = 0) {
+    return this.cards.length <= Math.max(this.cutCardPosition, minCards);
   }
 }

@@ -59,7 +59,8 @@ export default function BetSpreadLab({
   const breakEvenLabel = breakEvenTc === null ? '> +8' : `${breakEvenTc >= 0 ? '+' : ''}${breakEvenTc.toFixed(1)}`;
   const bets = SPREAD_TRUE_COUNTS.map(tc => spread[String(tc)] ?? 0);
   const maxSpreadBet = Math.max(...bets);
-  const minSpreadBet = Math.min(...bets.filter(bet => bet > 0), BET_UNIT);
+  const positiveBets = bets.filter(bet => bet > 0);
+  const minSpreadBet = positiveBets.length > 0 ? Math.min(...positiveBets) : BET_UNIT;
 
   const updateBet = (tc, value) => {
     onSpreadChange(normalizeBetSpread({ ...spread, [String(tc)]: value }));
@@ -91,6 +92,7 @@ export default function BetSpreadLab({
   };
 
   const sharpe = getSpreadSharpe(spread, rules);
+  const hasWager = maxSpreadBet > 0;
 
   const applyRandom = () => {
     onSpreadChange(withSpots(randomBetSpread({ maxBet, sitOutBelow: sitOut ? -1 : null })));
@@ -211,7 +213,7 @@ export default function BetSpreadLab({
         </div>
         <div className={sharpe > 0 ? 'is-positive' : 'is-negative'}>
           <span>Sharpe · per hour / hand</span>
-          <strong>{(sharpe * Math.sqrt(handsPerHour)).toFixed(3)} · {sharpe.toFixed(4)}</strong>
+          <strong>{hasWager ? `${(sharpe * Math.sqrt(handsPerHour)).toFixed(3)} · ${sharpe.toFixed(4)}` : '—'}</strong>
         </div>
         <div>
           <span>Avg bet · edge</span>
@@ -219,11 +221,11 @@ export default function BetSpreadLab({
         </div>
         <div className={result.riskOfRuin > 0.1 ? 'is-negative' : result.riskOfRuin > 0.02 ? '' : 'is-positive'}>
           <span>Risk of ruin</span>
-          <strong>{result.riskOfRuin >= 0.995 ? '~100%' : `${(result.riskOfRuin * 100).toFixed(1)}%`}</strong>
+          <strong>{!hasWager ? '0.0%' : result.riskOfRuin >= 0.995 ? '~100%' : `${(result.riskOfRuin * 100).toFixed(1)}%`}</strong>
         </div>
         <div>
           <span>Spread · N₀ (hours to 1 SD)</span>
-          <strong>1 : {Math.max(1, Math.round(maxSpreadBet / minSpreadBet))} · {Number.isFinite(result.n0Hours) ? `${Math.round(result.n0Hours).toLocaleString()} h` : '—'}</strong>
+          <strong>1 : {Math.max(1, Math.round((maxSpreadBet / minSpreadBet) * 10) / 10)} · {Number.isFinite(result.n0Hours) ? `${Math.round(result.n0Hours).toLocaleString()} h` : '—'}</strong>
         </div>
       </section>
 
@@ -275,7 +277,7 @@ export default function BetSpreadLab({
       </div>
 
       <p className="spread-note">
-        The frequency column comes from the count math for {rules.decks} deck{rules.decks === 1 ? '' : 's'} at {Math.round(rules.penetration * 100)}% penetration — deeper cuts and fewer decks put more hands in the high counts. The edge column is computed by the same EV engine that grades your play: it re-evaluates every starting hand for these rules at each true count (with count-aware play, naturals paid at {rules.blackjackPayout === 1.2 ? '6:5' : '3:2'}), anchored at TC 0 to the published {houseEdge.toFixed(2)}% house edge. Risk of ruin assumes no stop-loss and no bankroll growth. The max Sharpe ramp maximizes EV per unit of standard deviation between $25 and your max bet, which also makes it the ramp that earns the most at any fixed risk of ruin. Two spots are modelled as two bets in one round with a covariance of 0.5, and the extra cards and time they take are not counted. The casino sheets come from the card-by-card simulator on a $60,000 bankroll at 5% risk of ruin, leaving the table at true −2 or lower. The bet-sizing guard at the table uses this exact spread, including the number of spots. Wagers you enter here are rounded to $25 units.
+        The frequency column comes from the count math for {rules.decks} deck{rules.decks === 1 ? '' : 's'} at {Math.round(rules.penetration * 100)}% penetration. Deeper cuts and fewer decks put more hands in the high counts. The edge column is computed by the same EV engine that grades your play: it re-evaluates every starting hand for these rules at each true count (with count-aware play, naturals paid at {rules.blackjackPayout === 1.2 ? '6:5' : '3:2'}), anchored at TC 0 to the published {houseEdge.toFixed(2)}% house edge. Risk of ruin assumes no stop-loss and no bankroll growth. The max Sharpe ramp maximizes EV per unit of standard deviation between $25 and your max bet, which also makes it the ramp that earns the most at any fixed risk of ruin. Two spots are modelled as two bets in one round with a covariance of 0.5, and the extra cards and time they take are not counted. The casino sheets come from the card-by-card simulator on a $60,000 bankroll at 5% risk of ruin, leaving the table at true −2 or lower. The bet-sizing guard at the table uses this exact spread, including the number of spots. Wagers you enter here are rounded to $25 units.
       </p>
     </div>
   );

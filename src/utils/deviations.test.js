@@ -166,7 +166,10 @@ describe('complete six-deck H17 Hi-Lo deviations', () => {
     const basic = { ignoreDeviations: true };
     expect(play([10, 6], 9, -4, basic)).toBe('surrender');
     expect(play([10, 5], 10, -4, basic)).toBe('surrender');
-    expect(play([10, 5], 'A', 6, basic)).toBe('hit');
+    // H17 basic strategy surrenders 15 vs Ace: the chart writes it as an index
+    // from the other side (surrender at -1 or higher), and it is still basic.
+    expect(play([10, 5], 'A', 6, basic)).toBe('surrender');
+    expect(play([10, 5], 'A', -4, basic)).toBe('surrender');
     expect(play([10, 10], 6, 9, basic)).toBe('stand');
     expect(play(['A', 8], 6, -4, basic)).toBe('double');
   });
@@ -306,5 +309,22 @@ describe('rule-aware index set', () => {
   test('the guide names the active index set', () => {
     expect(describeIndexSet(rulesFor(true, true))).toBe('Expanded H17 indices, DAS, late surrender');
     expect(describeIndexSet(rulesFor(false, false))).toBe('Expanded S17 indices, DAS, no surrender');
+  });
+
+  test('a pair at the four-hand limit is never told to split', () => {
+    const rules = { dealerHitsSoft17: true, doubleAfterSplit: true, lateSurrender: true };
+    ['A', 2, 3, 4, 6, 7, 8, 9].forEach((value) => {
+      [2, 5, 6, 7, 10, 'A'].forEach((dealer) => {
+        [-4, 0, 3, 8].forEach((trueCount) => {
+          const result = getDetailedPlay([card(value), card(value)], card(dealer), trueCount, {
+            allowDouble: true, allowSplit: false, allowSurrender: false, rules, runningCount: trueCount,
+          });
+          expect(result.action).not.toBe('split');
+        });
+      });
+    });
+    const eights = getDetailedPlay([card(8), card(8)], card(6), 0, { allowSplit: false, allowSurrender: false, rules });
+    expect(eights.action).toBe('stand');
+    expect(eights.rule).toContain('cannot be split again');
   });
 });

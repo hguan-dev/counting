@@ -160,7 +160,7 @@ export default function SessionOverlay({ session, live = false, onClose }) {
         {hands.length === 0 ? (
           <div className="session-overlay-empty">
             <strong>No settled hands yet.</strong>
-            <span>The graph fills in as you play — P&amp;L, running accuracy, and the true count at each hand.</span>
+            <span>The graph fills in as you play: P&amp;L, running accuracy, and the true count at each hand.</span>
           </div>
         ) : (
           <div className="session-graph" onPointerLeave={() => setHoverIndex(null)}>

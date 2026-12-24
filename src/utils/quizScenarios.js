@@ -58,7 +58,8 @@ export const cardsForHand = (hand, random = Math.random) => {
 const countNear = ({ n, sign }, random) => {
   if (n === 0) return randomItem([-2, -1, 1, 2], random);
   const step = sign === '+' ? 1 : -1;
-  return n + step * randomItem([-2, -1, -1, 0, 0, 1], random);
+  // Stay inside the count range the EV figures can be worked out for.
+  return Math.max(-12, Math.min(12, n + step * randomItem([-2, -1, -1, 0, 0, 1], random)));
 };
 
 // Basic plays that depend on the rules or are easy to get wrong: every

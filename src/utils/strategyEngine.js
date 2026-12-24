@@ -53,6 +53,8 @@ const pairName = value => (value === 11 ? 'A,A' : `${value},${value}`);
  * (DAS), and lateSurrender. `allowSurrender` additionally gates surrender for
  * the specific hand (e.g. it is no longer a two-card hand). Pass
  * `ignoreDeviations` to get pure basic strategy regardless of the count.
+ * Basic strategy is the play at a neutral count, so an index written from the
+ * other side (15 vs Ace: surrender at -1 or higher) still reads as basic.
  * Zero indices are running-count plays, so pass `runningCount` when you have
  * it; otherwise the true count stands in for its sign.
  *
@@ -75,6 +77,12 @@ export const getDetailedPlay = (
     runningCount = null,
   } = {},
 ) => {
+  const options = { allowDouble, allowSplit, allowSurrender, rules };
+  if (ignoreDeviations) {
+    const neutral = getDetailedPlay(pCards, dUpCard, 0, { ...options, runningCount: 0 });
+    return { ...neutral, type: BASIC };
+  }
+
   const tables = getStrategyTables(rules);
   const surrenderOffered = (rules ? Boolean(rules.lateSurrender) : true) && allowSurrender;
 
@@ -91,30 +99,38 @@ export const getDetailedPlay = (
   const pending = [];
   const read = (cell, label, declined) => {
     if (!cell) return 'none';
-    if (!cell.index || ignoreDeviations) return cell.base;
+    if (!cell.index) return cell.base;
     const applies = indexApplies(cell.index, tc, rc);
     const verb = VERB[cell.index.action];
     const text = `${verb ? capitalize(verb) : declined} ${indexPhrase(cell.index)}`;
-    if (applies) fired.push({ base: cell.base, label, text });
+    if (applies) fired.push({ action: cell.index.action, base: cell.base, label, text });
     else pending.push(text);
     return applies ? cell.index.action : cell.base;
   };
 
   const finish = (wanted, label) => {
     const action = wanted === 'double' && !allowDouble ? (p >= 18 ? 'stand' : 'hit') : wanted;
+    // A deviation is a play the count changed: compare with the neutral count.
+    const neutralCount = tc === 0 && rc === 0;
+    const isDeviation = fired.length > 0 && !neutralCount
+      && getDetailedPlay(pCards, dUpCard, 0, { ...options, runningCount: 0 }).action !== action;
+    // The last index that fired explains the play only if it produced it. One
+    // that declined a surrender or a split leaves the total's own play to state.
     const last = fired[fired.length - 1];
-    const sentences = fired.slice(0, last && last.label === label ? -1 : fired.length)
+    const lastDecides = Boolean(last) && last.label === label && last.action === wanted;
+    const sentences = fired.slice(0, lastDecides ? -1 : fired.length)
       .map(entry => `${entry.label} ${versus}: ${entry.text.charAt(0).toLowerCase()}${entry.text.slice(1)}.`);
-    if (last && last.label === label) {
-      const basicVerb = VERB[last.base];
+    if (lastDecides) {
+      const basicVerb = isDeviation ? VERB[last.base] : null;
       const instead = basicVerb ? ` (basic strategy ${basicVerb === 'hit' ? 'hits' : `${basicVerb}s`})` : '';
       sentences.push(`${label} ${versus}: ${last.text.charAt(0).toLowerCase()}${last.text.slice(1)}${instead}.`);
     } else {
       sentences.push(`${label} ${versus}: ${wanted}.`);
     }
     if (action !== wanted) sentences.push(`Double is not available, so ${action}.`);
+    if (isPair && !allowSplit) sentences.push('This pair cannot be split again, so it plays as its total.');
     pending.forEach(text => sentences.push(`${text}.`));
-    return { action, rule: sentences.join(' '), type: fired.length > 0 ? DEVIATION : BASIC };
+    return { action, rule: sentences.join(' '), type: isDeviation ? DEVIATION : BASIC };
   };
 
   const hardLabel = `Hard ${p}`;

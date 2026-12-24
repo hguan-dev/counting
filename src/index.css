@@ -1586,82 +1586,6 @@ button:disabled {
   pointer-events: none;
 }
 
-.shuffle-cards {
-  position: relative;
-  width: 190px;
-  height: 112px;
-  perspective: 800px;
-}
-
-.shuffle-cards::after {
-  position: absolute;
-  right: 24px;
-  bottom: -12px;
-  left: 24px;
-  z-index: -1;
-  height: 22px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.32);
-  content: "";
-  filter: blur(10px);
-  animation: shuffleShadow 1.8s ease-in-out both;
-}
-
-.shuffle-cards > i {
-  --card-step: calc(var(--shuffle-index) * 1.4px);
-  --card-step-negative: calc(var(--shuffle-index) * -1.4px);
-  position: absolute;
-  top: 5px;
-  left: 64px;
-  display: grid;
-  width: 62px;
-  aspect-ratio: 5 / 7;
-  border: 4px solid #f8f7ef;
-  border-radius: 6px;
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.12) 25%, transparent 25%) 0 0 / 10px 10px,
-    linear-gradient(315deg, rgba(255, 255, 255, 0.12) 25%, transparent 25%) 0 0 / 10px 10px,
-    #173d80;
-  color: rgba(255, 255, 255, 0.88);
-  font-style: normal;
-  box-shadow:
-    0 4px 9px rgba(0, 0, 0, 0.3),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.55);
-  place-items: center;
-  transform-origin: 50% 92%;
-}
-
-.shuffle-cards > i::before {
-  position: absolute;
-  inset: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  border-radius: 2px;
-  content: "";
-}
-
-.shuffle-cards > i span {
-  display: grid;
-  width: 23px;
-  height: 23px;
-  border: 1px solid rgba(255, 255, 255, 0.46);
-  border-radius: 50%;
-  background: rgba(4, 19, 55, 0.48);
-  font-size: 0.7rem;
-  place-items: center;
-}
-
-.shuffle-cards > i.is-left {
-  z-index: calc(12 - var(--shuffle-index));
-  animation: riffleLeft 1.72s cubic-bezier(0.5, 0.02, 0.25, 1) both;
-  animation-delay: calc(var(--shuffle-index) * 35ms);
-}
-
-.shuffle-cards > i.is-right {
-  z-index: calc(13 - var(--shuffle-index));
-  animation: riffleRight 1.72s cubic-bezier(0.5, 0.02, 0.25, 1) both;
-  animation-delay: calc(var(--shuffle-index) * 35ms);
-}
-
 .shuffle-copy {
   display: flex;
   align-items: center;
@@ -1727,7 +1651,7 @@ button:disabled {
 .study-tabs {
   display: grid;
   padding: 0.85rem 1.5rem 0;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
 }
 
 .study-tabs button {
@@ -2695,22 +2619,6 @@ button:disabled {
   transition: height 600ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.dealer-shoe-cut {
-  position: absolute;
-  right: 4px;
-  left: 4px;
-  z-index: 2;
-  display: block;
-  height: 3px;
-  background: #f4c430;
-  box-shadow: 0 0 6px rgba(244, 196, 48, 0.75);
-}
-
-.dealer-shoe-cut.is-reached {
-  background: #ff7b6b;
-  box-shadow: 0 0 8px rgba(255, 123, 107, 0.8);
-}
-
 .pace-options.is-seats {
   grid-template-columns: repeat(3, 1fr);
 }
@@ -2771,57 +2679,6 @@ button:disabled {
 @keyframes drawerIn {
   from { opacity: 0; transform: translateX(24px); }
   to { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes riffleLeft {
-  0%,
-  12% {
-    opacity: 0;
-    transform: translate3d(calc(-48px - var(--card-step)), 10px, 0) rotate(-13deg);
-  }
-  22% {
-    opacity: 1;
-  }
-  48% {
-    transform: translate3d(calc(-38px - var(--card-step)), 0, 0) rotate(-9deg);
-  }
-  70% {
-    transform: translate3d(calc(-3px + var(--card-step)), var(--card-step-negative), 0) rotate(-1deg);
-  }
-  84%,
-  100% {
-    opacity: 1;
-    transform: translate3d(var(--card-step), var(--card-step), 0) rotate(0);
-  }
-}
-
-@keyframes riffleRight {
-  0%,
-  12% {
-    opacity: 0;
-    transform: translate3d(calc(48px + var(--card-step)), 10px, 0) rotate(13deg);
-  }
-  22% {
-    opacity: 1;
-  }
-  48% {
-    transform: translate3d(calc(38px + var(--card-step)), 0, 0) rotate(9deg);
-  }
-  70% {
-    transform: translate3d(calc(3px + var(--card-step-negative)), var(--card-step-negative), 0) rotate(1deg);
-  }
-  84%,
-  100% {
-    opacity: 1;
-    transform: translate3d(var(--card-step-negative), var(--card-step), 0) rotate(0);
-  }
-}
-
-@keyframes shuffleShadow {
-  0%,
-  35% { opacity: 0.35; transform: scaleX(1.18); }
-  80%,
-  100% { opacity: 0.75; transform: scaleX(0.7); }
 }
 
 @keyframes microphonePulse {
@@ -2980,10 +2837,6 @@ button:disabled {
 
   .shuffle-state {
     inset: 4.4rem 0 0.8rem;
-  }
-
-  .shuffle-cards {
-    transform: scale(0.84);
   }
 
   .game-board.is-betting .hand-zone {
@@ -4967,5 +4820,852 @@ button:disabled {
   .spread-casino-options,
   .spread-inputs {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ---- Dealing shoe: drawn in profile, cut card only once it is out ---- */
+.dealer-shoe i {
+  width: 108px;
+  height: 76px;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+}
+
+.dealer-shoe svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.35));
+}
+
+.dealer-shoe-pack {
+  transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dealer-shoe-roller {
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dealer-shoe-cutcard {
+  position: absolute;
+  top: 38%;
+  right: 100%;
+  z-index: 1;
+  width: 30px;
+  aspect-ratio: 5 / 7;
+  margin-right: 0.45rem;
+  border-radius: 4px;
+  background: linear-gradient(140deg, #ffd84d, #e2a80e);
+  box-shadow: 0 5px 10px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+  transform: rotate(-16deg);
+  animation: cutCardOut 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dealer-shoe.is-cut-out > span {
+  color: #ffd84d;
+}
+
+@keyframes cutCardOut {
+  from { opacity: 0; transform: translate(44px, 14px) rotate(0deg) scale(0.8); }
+  to { opacity: 1; transform: rotate(-16deg); }
+}
+
+@media (max-width: 760px) {
+  .dealer-shoe i {
+    width: 90px;
+    height: 63px;
+  }
+
+  .dealer-shoe-cutcard {
+    width: 22px;
+  }
+}
+
+/* ---- Shuffle: two halves riffled together, squared, cut, back to the shoe ---- */
+.shuffle-table {
+  position: relative;
+  width: 220px;
+  height: 120px;
+}
+
+.shuffle-deck {
+  position: absolute;
+  inset: 0;
+  animation: shuffleToShoe 520ms cubic-bezier(0.5, 0, 0.8, 0.4) 2.55s both;
+}
+
+.shuffle-deck::after {
+  position: absolute;
+  right: 40px;
+  bottom: -4px;
+  left: 40px;
+  z-index: -1;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.34);
+  content: "";
+  filter: blur(9px);
+}
+
+.shuffle-pile,
+.shuffle-pack,
+.shuffle-deck > i,
+.shuffle-cut {
+  position: absolute;
+  top: 14px;
+  left: 79px;
+  width: 62px;
+  aspect-ratio: 5 / 7;
+  border-radius: 6px;
+}
+
+.shuffle-pile,
+.shuffle-pack,
+.shuffle-deck > i {
+  border: 3px solid #f8f7ef;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.12) 25%, transparent 25%) 0 0 / 10px 10px,
+    linear-gradient(315deg, rgba(255, 255, 255, 0.12) 25%, transparent 25%) 0 0 / 10px 10px,
+    #173d80;
+}
+
+/* The two halves the dealer riffles from, thinning as the cards fall. */
+.shuffle-pile {
+  --thickness: 9px;
+  box-shadow:
+    0 2px 0 #e4dfcf,
+    0 4px 0 #c9c2ab,
+    0 6px 0 #e4dfcf,
+    0 var(--thickness) 0 #c9c2ab,
+    0 calc(var(--thickness) + 6px) 12px rgba(0, 0, 0, 0.4);
+}
+
+.shuffle-pile.is-left {
+  transform: translate3d(-62px, 0, 0) rotate(-9deg);
+  animation: pileLeft 2.2s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.shuffle-pile.is-right {
+  transform: translate3d(62px, 0, 0) rotate(9deg);
+  animation: pileRight 2.2s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.shuffle-deck > i {
+  --lift: calc(var(--shuffle-index) * -0.55px);
+  --tilt: calc((var(--shuffle-index) * 37deg - 90deg) / 30);
+  z-index: calc(2 + var(--shuffle-index));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  opacity: 0;
+  animation:
+    riffleDrop 360ms cubic-bezier(0.3, 0.7, 0.3, 1) calc(280ms + var(--shuffle-index) * 62ms) forwards,
+    riffleSquare 260ms ease-out 1.72s forwards;
+}
+
+.shuffle-deck > i.is-left {
+  --from: -62px;
+  --from-tilt: -9deg;
+}
+
+.shuffle-deck > i.is-right {
+  --from: 62px;
+  --from-tilt: 9deg;
+}
+
+.shuffle-pack {
+  z-index: 40;
+  box-shadow:
+    0 2px 0 #e4dfcf,
+    0 4px 0 #c9c2ab,
+    0 6px 0 #e4dfcf,
+    0 8px 0 #c9c2ab,
+    0 14px 14px rgba(0, 0, 0, 0.42);
+  opacity: 0;
+  animation: packSquare 240ms ease-out 1.86s forwards;
+}
+
+.shuffle-cut {
+  z-index: 39;
+  background: linear-gradient(140deg, #ffd84d, #e2a80e);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35), 0 2px 5px rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  animation: cutInsert 420ms cubic-bezier(0.3, 0.8, 0.3, 1) 2.08s forwards;
+}
+
+@keyframes pileLeft {
+  0% { opacity: 0; transform: translate3d(-20px, 0, 0) rotate(0deg); }
+  12% { opacity: 1; transform: translate3d(-62px, 0, 0) rotate(-9deg); }
+  68% { opacity: 1; transform: translate3d(-62px, 4px, 0) rotate(-9deg); }
+  78%, 100% { opacity: 0; transform: translate3d(-40px, 6px, 0) rotate(-4deg); }
+}
+
+@keyframes pileRight {
+  0% { opacity: 0; transform: translate3d(20px, 0, 0) rotate(0deg); }
+  12% { opacity: 1; transform: translate3d(62px, 0, 0) rotate(9deg); }
+  68% { opacity: 1; transform: translate3d(62px, 4px, 0) rotate(9deg); }
+  78%, 100% { opacity: 0; transform: translate3d(40px, 6px, 0) rotate(4deg); }
+}
+
+@keyframes riffleDrop {
+  0% { opacity: 1; transform: translate3d(var(--from), -4px, 0) rotate(var(--from-tilt)); }
+  55% { opacity: 1; transform: translate3d(calc(var(--from) * 0.2), calc(var(--lift) - 9px), 0) rotate(calc(var(--from-tilt) * 0.4)); }
+  100% { opacity: 1; transform: translate3d(calc(var(--from) * 0.06), var(--lift), 0) rotate(var(--tilt)); }
+}
+
+@keyframes riffleSquare {
+  to { opacity: 1; transform: translate3d(0, var(--lift), 0) rotate(0deg); }
+}
+
+@keyframes packSquare {
+  from { opacity: 0; transform: translate3d(0, -8px, 0); }
+  to { opacity: 1; transform: translate3d(0, -9px, 0); }
+}
+
+@keyframes cutInsert {
+  from { opacity: 0; transform: translate3d(84px, -2px, 0) rotate(12deg); }
+  to { opacity: 1; transform: translate3d(17px, -6px, 0) rotate(0deg); }
+}
+
+@keyframes shuffleToShoe {
+  to { opacity: 0; transform: translate3d(34vw, -150px, 0) rotate(8deg) scale(0.4); }
+}
+
+@media (max-width: 760px) {
+  .shuffle-table {
+    transform: scale(0.86);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shuffle-pile,
+  .shuffle-deck > i,
+  .shuffle-cut {
+    display: none;
+  }
+
+  .shuffle-pack {
+    opacity: 1;
+  }
+}
+
+/* ---- Split hands ----
+   The spots sit in one wrapper so a phone can keep them together. Everywhere
+   else the wrapper is transparent to the layout. */
+.player-spot-row {
+  display: contents;
+}
+
+.hand-bet {
+  display: none;
+}
+
+/* Phones, three or more hands: every hand of a spot on one line. Each hand
+   drops its label and chip stack for a total and a bet figure, and the cards
+   close up as a hand grows so they never push the row wider. */
+@media (max-width: 760px) {
+  .player-zone,
+  .player-spots,
+  .table-seats {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .table-seats.is-compact .player-spot-row {
+    display: flex;
+    width: 100%;
+    flex: 0 0 100%;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .table-seats.is-stacked .player-spot-row {
+    align-items: center;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .table-seats.is-compact .spot-group {
+    display: flex;
+    min-width: 0;
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .table-seats.is-stacked .spot-group {
+    width: 100%;
+  }
+
+  .table-seats.is-compact .player-hand {
+    --card-w: 42px;
+    width: 104px;
+    min-width: 0;
+    padding: 4px 3px 5px;
+    flex: 0 1 104px;
+    border-radius: 9px;
+  }
+
+  .table-seats.is-compact .player-hand.is-active {
+    transform: translateY(-2px);
+  }
+
+  .table-seats.is-compact .hand-meta {
+    min-height: 0.72rem;
+    margin-bottom: 2px;
+    justify-content: center;
+    font-size: 0.56rem;
+    line-height: 0.72rem;
+  }
+
+  .table-seats.is-compact .hand-meta span {
+    display: none;
+  }
+
+  .table-seats.is-compact .hand-cards {
+    width: 100%;
+    container-type: inline-size;
+  }
+
+  .table-seats.is-compact .player-hand .playing-card.is-compact {
+    width: var(--card-w);
+    flex: 0 0 var(--card-w);
+    border-radius: 4px;
+  }
+
+  .table-seats.is-compact .hand-cards .playing-card + .playing-card {
+    margin-left: calc(min(24px, (100cqw - var(--card-w)) / max(1, var(--card-count) - 1)) - var(--card-w));
+  }
+
+  .table-seats.is-compact .hand-total {
+    min-width: 0;
+    margin-top: 3px;
+    padding: 1px 9px;
+    justify-content: center;
+  }
+
+  .table-seats.is-compact .hand-total span,
+  .table-seats.is-compact .player-hand .bet-circle {
+    display: none;
+  }
+
+  .table-seats.is-compact .hand-bet {
+    display: flex;
+    margin-top: 3px;
+    color: var(--gold-soft);
+    align-items: center;
+    gap: 3px;
+    font-size: 0.72rem;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .table-seats.is-compact .hand-bet b {
+    padding: 0 4px;
+    border-radius: 999px;
+    background: rgba(232, 197, 106, 0.2);
+    font-size: 0.6rem;
+  }
+}
+
+/* ---- Sit out and switch tables ---- */
+.table-moves {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.table-moves button {
+  min-height: 30px;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid rgba(232, 197, 106, 0.3);
+  border-radius: 9px;
+  background: rgba(232, 197, 106, 0.07);
+  color: var(--gold-soft);
+  font-size: 0.74rem;
+  font-weight: 750;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.table-moves button:hover {
+  border-color: rgba(232, 197, 106, 0.6);
+  background: rgba(232, 197, 106, 0.14);
+}
+
+.sitting-out {
+  display: flex;
+  padding: 0.9rem 1.5rem;
+  border: 1px dashed rgba(232, 197, 106, 0.3);
+  border-radius: 12px;
+  color: var(--gold-soft);
+  align-items: center;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.sitting-out strong {
+  font-family: var(--display);
+  font-size: 1.05rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.sitting-out small {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+@media (max-width: 760px) {
+  .table-moves {
+    flex: 0 0 100%;
+    flex-direction: row;
+    grid-column: 1 / -1;
+  }
+
+  .table-moves button {
+    min-height: 44px;
+    flex: 1 1 0;
+    font-size: 0.86rem;
+  }
+}
+
+/* ---- Table polish ---- */
+html {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  min-height: 100dvh;
+  overscroll-behavior: none;
+}
+
+.game-board,
+.game-controls {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* A hover lift that sticks after a tap reads as a stuck button on a phone. */
+@media (hover: none) {
+  button:hover:not(:disabled) {
+    transform: none;
+    filter: none;
+  }
+}
+
+.action-button:disabled {
+  opacity: 0.38;
+  box-shadow: none;
+  cursor: default;
+}
+
+/* Dealer total on its own, without a label. */
+.zone-label.is-total strong {
+  border-left: 0;
+}
+
+.game-board.hide-totals .zone-label.is-total,
+.game-board.hide-totals .ai-total,
+.game-board.hide-totals .hand-total:not(.is-natural) {
+  visibility: hidden;
+}
+
+.game-board.hide-totals .ai-total b {
+  visibility: visible;
+}
+
+.hand-meta {
+  min-height: 0.9rem;
+}
+
+.hand-meta b.is-win {
+  color: #7cf0ab;
+}
+
+.hand-meta b.is-loss {
+  color: #ff9d92;
+}
+
+.player-hand.is-win {
+  border-color: rgba(124, 240, 171, 0.75);
+}
+
+.player-hand.is-loss {
+  border-color: rgba(255, 157, 146, 0.6);
+}
+
+/* A double: the matching bet goes down beside the original. */
+.bet-circle.is-doubled {
+  width: 96px;
+  border-radius: 40px;
+}
+
+.double-stacks {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.double-stacks > div {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.double-stacks small {
+  color: #f1c40f;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.bet-circle.is-target {
+  border-style: solid;
+  border-color: var(--gold);
+}
+
+/* EV figure under the action name, one line, never wider than the button. */
+.action-cluster.has-evs .action-button {
+  min-height: 56px;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.action-cluster.has-evs .action-sub {
+  margin-top: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.chip-rack.is-docked {
+  display: none;
+}
+
+.sitting-out {
+  margin: 0 auto;
+}
+
+@media (max-width: 760px) {
+  /* The phone rack lives in the betting controls: big chips, off the felt. */
+  .chip-rack.is-on-felt {
+    display: none;
+  }
+
+  .chip-rack.is-docked {
+    position: static;
+    display: flex;
+    width: 100%;
+    padding: 0.4rem 0.5rem 0.25rem;
+    flex: 0 0 100%;
+    justify-content: space-around;
+    grid-column: 1 / -1;
+    gap: 0.3rem;
+    transform: none;
+  }
+
+  .chip-rack.is-docked .chip-stack {
+    min-width: 48px;
+  }
+
+  .chip-rack.is-docked .chip-stack-tokens {
+    width: 44px;
+    height: calc(44px + (var(--stack-size) - 1) * 4px);
+  }
+
+  .chip-rack.is-docked .chip-stack-tokens i {
+    width: 44px;
+    height: 44px;
+    font-size: 0.78rem;
+  }
+
+  .chip-rack.is-docked .chip-stack small {
+    font-size: 0.68rem;
+  }
+
+  /* Scale with `scale`, so the win and loss animations (which animate
+     transform) no longer snap the stack back to full size. */
+  .chip-stack-container {
+    transform: none;
+    scale: 0.82;
+  }
+
+  .player-hand .bet-circle .chip-stack-container {
+    transform: none;
+  }
+
+  .bet-circle.is-doubled {
+    width: 84px;
+  }
+
+  /* Long dealer hands close up instead of sliding under the tray and shoe. */
+  .dealer-zone {
+    width: 100%;
+    padding-inline: 58px;
+  }
+
+  .dealer-cards {
+    width: 100%;
+    container-type: inline-size;
+  }
+
+  .dealer-cards .playing-card {
+    flex: 0 0 auto;
+  }
+
+  .dealer-cards .playing-card + .playing-card {
+    margin-left: calc(min(46px, (100cqw - 64px) / max(1, var(--card-count, 2) - 1)) - 64px);
+  }
+
+  /* One or two hands: same closing-up rule, so a six-card hand still fits. */
+  .table-seats:not(.is-compact) .player-hand {
+    --card-w: 50px;
+  }
+
+  .table-seats:not(.is-compact) .hand-cards {
+    width: 100%;
+    container-type: inline-size;
+  }
+
+  .table-seats:not(.is-compact) .hand-cards .playing-card {
+    flex: 0 0 auto;
+  }
+
+  .table-seats:not(.is-compact) .hand-cards .playing-card + .playing-card {
+    margin-left: calc(min(36px, (100cqw - var(--card-w)) / max(1, var(--card-count) - 1)) - var(--card-w));
+  }
+
+  .table-seats:not(.is-compact) .player-hand {
+    width: 150px;
+    max-width: 46vw;
+  }
+
+  /* Two spots that have both split: keep the spots visibly apart. */
+  .table-seats.is-compact:not(.is-stacked) .spot-group + .spot-group {
+    margin-left: 6px;
+    padding-left: 6px;
+    border-left: 1px solid rgba(232, 197, 106, 0.25);
+  }
+
+  .table-seats.is-compact .hand-meta {
+    font-size: 0.66rem;
+  }
+
+  /* Correction popup: full-width buttons, each in its own slot. */
+  .modal-card {
+    padding: 1.3rem 1.1rem;
+  }
+
+  .modal-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .modal-actions button {
+    min-height: 48px;
+  }
+
+  .spot-options button,
+  .topbar-button {
+    min-height: 44px;
+  }
+
+  .action-sub,
+  .deal-button small {
+    font-size: 0.75rem;
+  }
+
+  .spread-inputs input,
+  .spread-inputs select,
+  .bet-input input {
+    font-size: 16px;
+  }
+
+  .study-content,
+  .settings-content {
+    overscroll-behavior: contain;
+  }
+
+  .sitting-out {
+    width: 100%;
+    order: -1;
+  }
+}
+
+@media (max-width: 760px) and (max-height: 720px) {
+  .player-hand .bet-circle .chip-stack-container {
+    scale: 0.66;
+  }
+
+  .dealer-cards .playing-card + .playing-card {
+    margin-left: calc(min(38px, (100cqw - 54px) / max(1, var(--card-count, 2) - 1)) - 54px);
+  }
+}
+
+.zone-label.is-empty {
+  visibility: hidden;
+}
+
+/* Phones: the other players never push your hand onto a second screen. Two of
+   them flank you on one row. Four, or any split of yours, and they take one
+   row above you. */
+@media (max-width: 760px) {
+  .table-seats {
+    gap: 0.4rem;
+  }
+
+  .ai-seat {
+    min-width: 70px;
+    padding-inline: 0.15rem;
+  }
+
+  .table-seats:not(.is-compact) .player-hand {
+    width: 122px;
+  }
+
+  .table-seats.has-4-ai .ai-seat,
+  .table-seats.is-compact .ai-seat {
+    order: -1;
+  }
+
+  .table-seats.has-4-ai:not(.is-compact) .player-spot-row {
+    display: flex;
+    flex: 0 0 100%;
+    justify-content: center;
+    gap: 0.4rem;
+  }
+
+  .table-seats.is-betting.has-4-ai .user-seat {
+    order: 1;
+  }
+
+  .table-seats.is-betting.has-4-ai::after {
+    flex: 0 0 100%;
+    order: 0;
+    content: "";
+  }
+}
+
+/* Phones, between rounds: the betting controls are up, so the settled bets
+   step aside and the cards stay in view. */
+@media (max-width: 760px) {
+  .game-board.is-resolved .player-hand .bet-circle,
+  .game-board.is-resolved .ai-seat .bet-circle {
+    display: none;
+  }
+
+  .game-board.is-resolved .hand-bet {
+    display: flex;
+    margin-top: 3px;
+    color: var(--gold-soft);
+    align-items: center;
+    gap: 3px;
+    font-size: 0.78rem;
+    font-weight: 750;
+  }
+
+  .game-board.is-resolved {
+    align-content: start;
+  }
+}
+
+.rule-note {
+  display: block;
+  margin-top: 0.4rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+@media (max-width: 760px) {
+  .ai-seat {
+    width: 74px;
+    min-width: 0;
+    flex: 0 0 74px;
+  }
+
+  .ai-cards {
+    display: flex;
+    width: 100%;
+    justify-content: center;
+    container-type: inline-size;
+  }
+
+  .ai-cards .playing-card {
+    flex: 0 0 36px;
+  }
+
+  .ai-cards .playing-card + .playing-card {
+    margin-left: calc(min(14px, (100cqw - 36px) / max(1, var(--card-count) - 1)) - 36px);
+  }
+}
+
+/* Phones, two spots with more than four hands: two lines of hands have to
+   fit above the controls, so everything else gives up height. */
+@media (max-width: 760px) {
+  .table-seats.is-stacked {
+    gap: 0.25rem;
+  }
+
+  .table-seats.is-stacked .ai-seat .bet-circle {
+    display: none;
+  }
+
+  .table-seats.is-stacked .player-hand {
+    display: grid;
+    padding: 3px 3px 4px;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    justify-items: center;
+    column-gap: 2px;
+  }
+
+  .table-seats.is-stacked .hand-meta,
+  .table-seats.is-stacked .hand-cards {
+    grid-column: 1 / -1;
+  }
+
+  .table-seats.is-stacked .hand-total {
+    margin-top: 2px;
+    padding: 1px 6px;
+    grid-column: 1;
+  }
+
+  .table-seats.is-stacked .hand-bet {
+    margin-top: 2px;
+    grid-column: 2;
+    font-size: 0.68rem;
+  }
+
+  .game-board.hide-totals .table-seats.is-compact .hand-total:not(.is-natural) {
+    display: none;
+  }
+
+  .game-board.hide-totals .table-seats.is-stacked .hand-bet {
+    grid-column: 1 / -1;
+  }
+
+  .game-board:has(.table-seats.is-stacked) .dealer-cards .playing-card {
+    width: 48px;
+  }
+
+  .game-board:has(.table-seats.is-stacked) .dealer-cards .playing-card + .playing-card {
+    margin-left: calc(min(34px, (100cqw - 48px) / max(1, var(--card-count, 2) - 1)) - 48px);
+  }
+
+  .game-board:has(.table-seats.is-stacked) .card-row {
+    min-height: 0;
+  }
+
+  .game-board:has(.table-seats.is-stacked) .zone-label {
+    margin-bottom: 0.15rem;
   }
 }

@@ -88,15 +88,20 @@ export const splitHand = (hand, drawCard) => {
   if (!canSplitHand(hand)) throw new Error('Hand cannot be split');
 
   const splitAces = hand.cards[0].value === 'A';
-  const makeHand = (originalCard) => ({
-    cards: [originalCard, drawCard()],
-    bet: hand.bet,
-    status: splitAces ? 'stood' : 'playing',
-    outcome: null,
-    isSplitAce: splitAces,
-    isSplitHand: true,
-    isDoubled: false,
-  });
+  // Split aces take one card each, and a split hand dealt 21 has nothing left
+  // to decide, so both stand on their own.
+  const makeHand = (originalCard) => {
+    const cards = [originalCard, drawCard()];
+    return {
+      cards,
+      bet: hand.bet,
+      status: splitAces || calculateTotal(cards) === 21 ? 'stood' : 'playing',
+      outcome: null,
+      isSplitAce: splitAces,
+      isSplitHand: true,
+      isDoubled: false,
+    };
+  };
 
   return [makeHand(hand.cards[0]), makeHand(hand.cards[1])];
 };

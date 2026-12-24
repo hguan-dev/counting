@@ -5,6 +5,8 @@ export default function PopupModal({
   rule,
   optimalAction,
   revealHint = false,
+  correctLabel = 'Use recommendation',
+  extraAction = null,
   onBack,
   onCorrect,
   onHint,
@@ -49,7 +51,10 @@ export default function PopupModal({
             <button className="modal-ghost" onClick={onBack}>Go back</button>
           )}
           {revealHint && onCorrect && (
-            <button className="modal-primary" onClick={onCorrect}>Use recommendation</button>
+            <button className="modal-primary" onClick={onCorrect}>{correctLabel}</button>
+          )}
+          {extraAction && (
+            <button className="modal-ghost" onClick={extraAction.onClick}>{extraAction.label}</button>
           )}
           {onProceed && (
             <button className="modal-ghost" onClick={onProceed}>Play it anyway</button>

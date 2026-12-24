@@ -21,10 +21,15 @@ export default function GameControls({
   hintedAction,
   onHint,
   onInsurance,
-  onNextRound,
+  onSitOut = null,
+  onSwitchTables = null,
+  onTargetSpot = null,
+  rack = null,
+  surrenderOffered = true,
   actionEvs = null,
   activeBet = 0,
 }) {
+  const dollars = amount => `$${amount.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
   const evFor = action => (actionEvs?.evs?.[action] === undefined ? null : actionEvs.evs[action]);
   const bestEv = actionEvs?.best ? actionEvs.evs[actionEvs.best] : null;
   const money = value => `${value < 0 ? '−' : '+'}$${Math.abs(value * activeBet).toFixed(activeBet * Math.abs(value) < 10 ? 2 : 0)}`;
@@ -34,27 +39,29 @@ export default function GameControls({
     const hinted = hintedAction === action;
     if (value === null && !hinted) return null;
     if (value === null) return <small className="action-sub">Recommended</small>;
-    const gap = bestEv !== null && !isBest(action) ? bestEv - value : 0;
     return (
       <small className={`action-sub ${isBest(action) ? 'is-best' : ''}`}>
-        {hinted ? 'Recommended · ' : ''}
         {activeBet > 0 ? money(value) : `${value >= 0 ? '+' : '−'}${Math.abs(value * 100).toFixed(1)}%`}
-        {isBest(action) ? ' · best' : gap > 0.0005 ? ` · ${(gap * 100).toFixed(1)} pts worse` : ''}
+        {isBest(action) ? ' ✓' : ''}
       </small>
     );
   };
   const evCaption = () => {
     if (!actionEvs || bestEv === null) return null;
     const bestName = { double: 'Doubling', hit: 'Hitting', split: 'Splitting', stand: 'Standing', surrender: 'Surrendering' }[actionEvs.best] || actionEvs.best;
-    if (bestEv < 0) {
-      return `Every option loses on average here — ${bestName.toLowerCase()} loses least (${(bestEv * 100).toFixed(1)}% of your bet).`;
+    if (actionEvs.chartShift !== undefined) {
+      return `${bestName} is the chart play. This is close to the index, so the figures sit at the chart's break-even.`;
     }
-    return `${bestName} is a favourite here: about ${(bestEv * 100).toFixed(1)}% of your bet on average.`;
+    if (bestEv < 0) {
+      return `Every option loses on average here. ${bestName} loses least: ${(bestEv * 100).toFixed(1)}% of your bet.`;
+    }
+    return `${bestName} is the favorite here: about ${(bestEv * 100).toFixed(1)}% of your bet on average.`;
   };
   return (
     <div className={`game-controls is-${gameState}`} aria-label="Game controls">
-      {gameState === 'betting' && (
+      {(gameState === 'betting' || gameState === 'resolved') && (
         <div className={`betting-controls has-${numHands}-spots`}>
+          {rack}
           <fieldset className="control-field spot-selector">
             <legend>Player spots</legend>
             <div className="spot-options">
@@ -81,6 +88,7 @@ export default function GameControls({
                   aria-label={`Spot ${spotIndex + 1} wager amount`}
                   value={spotBets[spotIndex]}
                   onCommit={amount => setSpotBet(spotIndex, amount)}
+                  onFocus={() => onTargetSpot?.(spotIndex)}
                   clamp={amount => Math.min(limits.max, Math.max(limits.min, Math.round(amount / limits.step) * limits.step))}
                   step={Math.max(5, limits.step)}
                   min={limits.min}
@@ -91,8 +99,22 @@ export default function GameControls({
           ))}
           <button className="deal-button" onClick={onDeal}>
             <span>Deal cards</span>
-            <small>${spotBets.slice(0, numHands).reduce((sum, bet) => sum + bet, 0)} total</small>
+            <small>{dollars(spotBets.slice(0, numHands).reduce((sum, bet) => sum + bet, 0))} total</small>
           </button>
+          {(onSitOut || onSwitchTables) && (
+            <div className="table-moves">
+              {onSitOut && (
+                <button type="button" onClick={onSitOut}>
+                  Sit out
+                </button>
+              )}
+              {onSwitchTables && (
+                <button type="button" onClick={onSwitchTables}>
+                  Switch tables
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -111,7 +133,7 @@ export default function GameControls({
       {gameState === 'playing' && actionEvs && (
         <div className="ev-caption" aria-live="polite">
           <div className="ev-caption-row">
-            <span>Expected result per hand at this count{activeBet ? ` on your $${activeBet}` : ''}</span>
+            <span>Expected result at this count{activeBet ? ` on your ${dollars(activeBet)}` : ''}</span>
             <b>Dealer busts {Math.round(actionEvs.dealerBust * 100)}%</b>
           </div>
           <p>{evCaption()}</p>
@@ -141,10 +163,10 @@ export default function GameControls({
             <kbd className="action-key" aria-hidden="true">S</kbd>
             {actionSub('stand')}
           </button>
-          {canDouble && (
+          {(
             <button
               className={`action-button is-double ${hintedAction === 'double' ? 'is-hinted' : ''} ${isBest('double') ? 'is-best-ev' : ''}`}
-            disabled={cardInFlight}
+              disabled={cardInFlight || !canDouble}
               onClick={onDouble}
             >
               <span>Double</span>
@@ -152,10 +174,10 @@ export default function GameControls({
               {actionSub('double')}
             </button>
           )}
-          {canSplit && (
+          {(
             <button
               className={`action-button is-split ${hintedAction === 'split' ? 'is-hinted' : ''} ${isBest('split') ? 'is-best-ev' : ''}`}
-            disabled={cardInFlight}
+              disabled={cardInFlight || !canSplit}
               onClick={onSplit}
             >
               <span>{canResplit ? 'Resplit' : 'Split'}</span>
@@ -163,10 +185,10 @@ export default function GameControls({
               {actionSub('split')}
             </button>
           )}
-          {canSurrender && (
+          {surrenderOffered && (
             <button
               className={`action-button is-surrender ${hintedAction === 'surrender' ? 'is-hinted' : ''} ${isBest('surrender') ? 'is-best-ev' : ''}`}
-            disabled={cardInFlight}
+              disabled={cardInFlight || !canSurrender}
               onClick={onSurrender}
             >
               <span>Surrender</span>
@@ -176,6 +198,7 @@ export default function GameControls({
           )}
           <button
             className="action-button is-hint"
+            disabled={cardInFlight}
             onClick={onHint}
             aria-label="Show strategy hint"
             title="Show strategy hint"
@@ -189,28 +212,11 @@ export default function GameControls({
         </div>
       )}
 
-      {gameState === 'resolved' && (
-        <div className="next-round-controls">
-          <div className="queued-wager" aria-label="Queued wager for next round">
-            <span>Next wager</span>
-            <strong>
-              {spotBets.slice(0, numHands).map((bet, index) => (
-                <b key={index}>Spot {index + 1} · ${bet}</b>
-              ))}
-            </strong>
-            <small>${spotBets.slice(0, numHands).reduce((sum, bet) => sum + bet, 0)} total</small>
-          </div>
-          <button className="next-round-button" onClick={onNextRound}>
-            Deal next round
-          </button>
-        </div>
-      )}
-
-      {(gameState === 'dealerRevealing' || gameState === 'shuffling' || gameState === 'aiPlaying') && (
+      {(gameState === 'dealerRevealing' || gameState === 'shuffling' || gameState === 'aiPlaying' || gameState === 'dealing') && (
         <button className="next-round-button" disabled>
           {gameState === 'shuffling'
             ? 'Shuffling shoe…'
-            : gameState === 'aiPlaying' ? 'Table in action…' : 'Dealer revealing…'}
+            : gameState === 'aiPlaying' ? 'Table in action…' : gameState === 'dealing' ? 'Dealing…' : 'Dealer revealing…'}
         </button>
       )}
     </div>

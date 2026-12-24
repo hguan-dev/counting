@@ -181,13 +181,14 @@ export const optimizeBetSpread = ({
 
 const spreadSharpe = (spread, rows) => {
   let mean = 0;
-  let square = 0;
+  let variance = 0;
   rows.forEach(({ tc, probability, edge }) => {
     const bet = spread[String(tc)];
-    mean += probability * bet * edge;
-    square += probability * bet * bet;
+    const spots = getSpreadSpots(spread, tc);
+    mean += probability * spots * bet * edge;
+    variance += probability * bet * bet * (spots === 2 ? 2 * (HAND_VARIANCE + TWO_SPOT_COVARIANCE) : HAND_VARIANCE);
   });
-  return square > 0 ? mean / Math.sqrt(HAND_VARIANCE * square) : -Infinity;
+  return variance > 0 ? mean / Math.sqrt(variance) : -Infinity;
 };
 
 /**

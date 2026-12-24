@@ -16,8 +16,13 @@ export default function NumberField({ value, onCommit, clamp = null, ...rest }) 
   }, [value, focused]);
 
   const commit = () => {
-    const parsed = Number(draft);
-    if (draft.trim() === '' || !Number.isFinite(parsed)) {
+    // Accept what a phone keypad or a paste gives: thousands commas, a comma
+    // as the decimal point, stray spaces. Nothing but a plain decimal commits.
+    let text = draft.trim().replace(/\s/g, '');
+    if (/^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(text)) text = text.replace(/,/g, '');
+    else if (/^[+-]?\d*,\d+$/.test(text)) text = text.replace(',', '.');
+    const parsed = /^[+-]?(\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : NaN;
+    if (!Number.isFinite(parsed)) {
       setDraft(value === null || value === undefined ? '' : String(value));
       return;
     }

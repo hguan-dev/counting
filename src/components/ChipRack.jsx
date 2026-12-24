@@ -24,7 +24,9 @@ const offerStacks = (amount, denominations) => denominations
 
 // `chips` limits the rack to the chips a table plays with; what is left over
 // below the smallest of them stays in the bankroll figure.
-export default function ChipRack({ amount, canBet = false, onDropChip, onTapChip, denominations = null, chips = DENOMINATIONS }) {
+// `docked` is the phone rack: it sits in the betting controls, one large chip
+// per denomination, clear of the felt.
+export default function ChipRack({ amount, canBet = false, onDropChip, onTapChip, denominations = null, chips = DENOMINATIONS, docked = false }) {
   const stacks = denominations ? offerStacks(amount, denominations) : breakIntoStacks(amount, chips);
   const [drag, setDrag] = useState(null);
   const dragRef = useRef(null);
@@ -69,14 +71,13 @@ export default function ChipRack({ amount, canBet = false, onDropChip, onTapChip
   return (
     <>
       <div
-        className={`chip-rack ${canBet ? 'is-live' : ''}`}
+        className={`chip-rack ${canBet ? 'is-live' : ''} ${docked ? 'is-docked' : 'is-on-felt'}`}
         role="group"
         aria-label={`Your chips: $${amount.toLocaleString()}${canBet ? '. Drag or tap a chip to add it to your bet.' : ''}`}
-        title={`Your chips · $${amount.toLocaleString()}${canBet ? ' — drag a chip to your betting circle' : ''}`}
       >
         {stacks.length === 0 && <span className="chip-rack-empty">Felt</span>}
         {stacks.map(({ count, denomination }) => {
-          const visible = Math.min(count, denominations ? 5 : VISIBLE_PER_STACK);
+          const visible = docked ? Math.min(count, 2) : Math.min(count, denominations ? 5 : VISIBLE_PER_STACK);
           return (
             <button
               key={denomination}

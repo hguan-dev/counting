@@ -40,6 +40,9 @@ export default function SettingsDrawer({
   warnStrategy,
   onWarnStrategyChange,
   warnBetSizing = false,
+  resetBankroll = 1000,
+  hideTotals = false,
+  onHideTotalsChange = null,
   onWarnBetSizingChange,
   showActionEvs = false,
   onShowActionEvsChange,
@@ -147,7 +150,7 @@ export default function SettingsDrawer({
               </button>
             ) : (
               <div className="reset-confirm">
-                <span>Bankroll back to $1,000, history cleared, fresh shoe. Your session history stays.</span>
+                <span>Bankroll back to ${resetBankroll.toLocaleString('en-US')}, this session cleared, fresh shoe. Your session history stays.</span>
                 <div>
                   <button className="settings-export is-danger" onClick={() => { setConfirmReset(false); onResetSession(); }}>Yes, reset</button>
                   <button className="settings-export" onClick={() => setConfirmReset(false)}>Keep playing</button>
@@ -177,6 +180,14 @@ export default function SettingsDrawer({
               checked={showActionEvs}
               onChange={() => onShowActionEvsChange(!showActionEvs)}
             />
+            {onHideTotalsChange && (
+              <SettingRow
+                label="Hide hand totals"
+                description="No totals printed for your hands, the dealer or the other players. Add the cards yourself, as at a real table."
+                checked={hideTotals}
+                onChange={() => onHideTotalsChange(!hideTotals)}
+              />
+            )}
             <SettingRow
               label="Correction popups"
               description="Pause on mistakes with the rule you missed. Off = silent tracking."
@@ -198,7 +209,7 @@ export default function SettingsDrawer({
             <div className="pace-field">
               <div className="setting-copy">
                 <strong>Table companions</strong>
-                <span>Other players at the table — more cards to count, dealt at your deal speed.</span>
+                <span>Other players at the table: more cards to count, dealt at your deal speed. With company you can also sit out a round.</span>
               </div>
               <div className="pace-options is-seats" role="radiogroup" aria-label="Table companions">
                 {[[0, 'Just you', 'Heads-up'], [2, '+2 players', 'Lena & Walt'], [4, '+4 players', 'Full table']].map(([value, label, detail]) => (
@@ -290,6 +301,7 @@ export default function SettingsDrawer({
                   </button>
                 ))}
               </div>
+              <small className="rule-note">Picking a casino also sets the fastest deal, the casino table pace and hidden hand totals.</small>
             </div>
             <div className="rule-field">
               <span>Table minimum</span>

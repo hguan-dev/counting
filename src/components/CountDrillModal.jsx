@@ -41,7 +41,7 @@ export default function CountDrillModal({ actualCount, trueCount, decksRemaining
                 onFocus={event => caretToEnd(event.currentTarget)}
                 value={guess}
                 placeholder="0"
-                onChange={event => setGuess(event.target.value.replace(/[^0-9-]/g, '').replace(/(?!^)-/g, ''))}
+                onChange={event => setGuess(event.target.value.replace(/[−–]/g, '-').replace(/[^0-9-]/g, '').replace(/(?!^)-/g, ''))}
               />
               <button
                 type="button"
