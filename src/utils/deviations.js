@@ -30,6 +30,7 @@ const entry = ({ action, category, dealer, hand, index, surrender }) => ({
   matchup: `${hand} vs ${dealerName(dealer)}`,
   index: `${VERB[action]} ${indexPhrase(index)}`,
   cell: { code: `${LETTER[action]} ${indexCode(index)}`, dealer, hand, surrender },
+  at: { n: index.n, sign: index.sign },
   play: { action },
 });
 

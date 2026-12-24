@@ -11,6 +11,8 @@ export default function StrategyQuiz({ rules }) {
   const [score, setScore] = useState({ correct: 0, total: 0 });
 
   const { cards, dealerCard, evaluation, trueCount } = scenario;
+  const canSurrender = rules?.lateSurrender !== false && scenario.surrenderAllowed !== false;
+  const splitHandNote = rules?.lateSurrender !== false && scenario.surrenderAllowed === false;
   const isPair = cards[0].numericValue === cards[1].numericValue;
   const total = calculateTotal(cards);
   const soft = isSoftHand(cards);
@@ -19,7 +21,7 @@ export default function StrategyQuiz({ rules }) {
     ? computeActionEvs({
       canDouble: true,
       canSplit: isPair,
-      canSurrender: rules?.lateSurrender !== false,
+      canSurrender,
       dealerUpCard: dealerCard,
       doubleAfterSplit: rules?.doubleAfterSplit !== false,
       hitsSoft17: rules?.dealerHitsSoft17 !== false,
@@ -33,7 +35,7 @@ export default function StrategyQuiz({ rules }) {
     ['stand', 'Stand'],
     ['double', 'Double'],
     ...(isPair ? [['split', 'Split']] : []),
-    ...(rules?.lateSurrender === false ? [] : [['surrender', 'Surrender']]),
+    ...(canSurrender ? [['surrender', 'Surrender']] : []),
   ];
 
   const choose = (action) => {
@@ -72,6 +74,7 @@ export default function StrategyQuiz({ rules }) {
         <div className="quiz-row">
           <span className="quiz-row-label">
             You have {soft ? `soft ${total}` : isPair ? `a pair (${total})` : total}
+            {splitHandNote && ' after a split, so no surrender'}
           </span>
           <div className="quiz-cards">
             {cards.map((card, index) => (

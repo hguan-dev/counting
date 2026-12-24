@@ -7,6 +7,28 @@ export const DEFAULT_RULES = {
   penetration: 0.75,
 };
 
+// Rule sets for particular casinos. Penetration is 4.75 of 6 decks, which
+// the 80% option is closest to. Neither lets you split aces again, which is
+// how this table always plays.
+export const RULE_PRESETS = [
+  {
+    id: 'ballys',
+    label: 'Ballys',
+    detail: 'H17 · LS',
+    rules: { ...DEFAULT_RULES, dealerHitsSoft17: true, lateSurrender: true, penetration: 0.8 },
+  },
+  {
+    id: 'rivers',
+    label: 'Rivers',
+    detail: 'S17 · no LS',
+    rules: { ...DEFAULT_RULES, dealerHitsSoft17: false, lateSurrender: false, penetration: 0.8 },
+  },
+];
+
+export const matchesPreset = (rules, preset) => (
+  Object.keys(preset.rules).every(key => rules[key] === preset.rules[key])
+);
+
 export const DECK_OPTIONS = [1, 2, 4, 6, 8];
 export const PENETRATION_OPTIONS = [0.5, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85];
 export const PAYOUT_OPTIONS = [

@@ -6,7 +6,7 @@ const {
   table: tableArr, tcMin, tcN, h17, seed, mode,
   decks = 6, cutCards = 247, exitAt = -99, twoFrom = 99,
   rounds = 1e6, binMin = -5, binMax = 7,
-  bets = null, bankroll = 0, hours = 0, paths = 0, time = null, deviations = true,
+  bets = null, bankroll = 0, hours = 0, paths = 0, time = null, deviations = true, rsa = false,
 } = workerData;
 const table = Int8Array.from(tableArr);
 const TOTAL = decks * 52;
@@ -62,7 +62,7 @@ const playSpot = (c1, c2, up) => {
     if (b === 0) b = draw();
     let total; let soft; let bet = 1; let state = 0;
     if (fromSplit && a === 11) {
-      if (b === 11 && nh < 4) { h2[i] = 0; h1[nh] = 11; h2[nh] = 0; nh++; i--; continue; }
+      if (rsa && b === 11 && nh < 4) { h2[i] = 0; h1[nh] = 11; h2[nh] = 0; nh++; i--; continue; }
       total = b === 11 ? 12 : 11 + b;
     } else {
       total = a + b; soft = a === 11 || b === 11;

@@ -1,6 +1,7 @@
 // Finds the bet spread that earns the most per hour at a chosen risk of ruin,
 // from a card-by-card simulation that plays the trainer's own chart and index
-// plays. Six decks, double after split, resplit aces, split to four hands.
+// plays. Six decks, double after split, split to four hands, one card on split
+// aces.
 //
 //   npm run sim:spread -- rules=h17 surrender=yes bankroll=60000 min=50
 //   npm run sim:spread -- rules=s17 surrender=no min=100 ror=0.05,0.03
@@ -10,6 +11,7 @@
 // Options (key=value):
 //   rules      h17 or s17 (default h17)
 //   surrender  yes or no (default yes)
+//   rsa        yes if split aces may be split again (default no)
 //   bankroll   dollars (default 60000)
 //   min, max   table limits per spot (default 50 and 5000)
 //   ror        risk-of-ruin targets (default 0.05,0.02,0.01)
@@ -36,6 +38,7 @@ const DIR = new URL('.', import.meta.url).pathname;
 const args = Object.fromEntries(process.argv.slice(2).map(a => a.split('=')));
 const h17 = (args.rules || 'h17') !== 's17';
 const surrender = (args.surrender || 'yes') !== 'no';
+const rsa = args.rsa === 'yes';
 const bankroll = Number(args.bankroll) || 60000;
 const minBet = Number(args.min) || 50;
 const maxBet = Number(args.max) || 5000;
@@ -44,6 +47,7 @@ const targets = (args.ror || '0.05,0.02,0.01').split(',').map(Number);
 // The suffix names the strategy tables the cache was built from. Change it
 // whenever src/utils/strategyTables.js changes, so stale results are not reused.
 const name = `${h17 ? 'h17' : 's17'}-${surrender ? 'ls' : 'nols'}-expanded`;
+const statsName = `${name}-${rsa ? 'rsa' : 'nrsa'}`;
 
 mkdirSync(`${DIR}.cache`, { recursive: true });
 const tableFile = `.cache/table-${name}.json`;
@@ -54,7 +58,7 @@ const table = loadTable(tableFile);
 
 const EXITS = [-99, -4, -3, -2, -1];
 const TWOS = [99, 4, 3, 2, 1, 0];
-const cacheFile = `${DIR}.cache/stats-${name}-${rounds}.json`;
+const cacheFile = `${DIR}.cache/stats-${statsName}-${rounds}.json`;
 const cache = existsSync(cacheFile) ? JSON.parse(readFileSync(cacheFile, 'utf8')) : {};
 {
   let seed = 1;
@@ -64,7 +68,7 @@ const cache = existsSync(cacheFile) ? JSON.parse(readFileSync(cacheFile, 'utf8')
       seed++;
       if (cache[key]) continue;
       process.stderr.write(`simulating leave ${exitAt}, two spots from ${twoFrom}\n`);
-      cache[key] = await runStats(table, { rounds, exitAt, twoFrom, seed });
+      cache[key] = await runStats(table, { rounds, exitAt, twoFrom, rsa, seed });
       writeFileSync(cacheFile, JSON.stringify(cache));
     }
   }
@@ -162,7 +166,7 @@ if (args.verify) {
   if (!pick) throw new Error(`verify needs a target from ror= that is reachable: ${args.verify}`);
   const hours = Number(args.hours) || 3000; const paths = Number(args.paths) || 12000;
   const started = Date.now();
-  const res = await runPaths(table, { exitAt: ve, twoFrom: vt, bets: pick.bets, bankroll, hours, paths, time: TIME, seed: 77 });
+  const res = await runPaths(table, { exitAt: ve, twoFrom: vt, bets: pick.bets, bankroll, hours, paths, rsa, time: TIME, seed: 77 });
   const n = res.results.length;
   const ruined = res.results.filter(r => r[2]).length;
   const meanHour = res.hourSum / res.hourN; const sdHour = Math.sqrt(res.hourSq / res.hourN - meanHour * meanHour);

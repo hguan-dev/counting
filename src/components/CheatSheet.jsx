@@ -183,7 +183,7 @@ export default function CheatSheet({
               <span className="guide-callout-icon">?</span>
               <div>
                 <strong>Drill the decision, not the memory.</strong>
-                <p>Random hand, random count. Pick the play, then read the rule behind it — deviations included.</p>
+                <p>Mostly index plays, asked at a count on or next to the index, plus the basic plays that hinge on this table’s rules. Pick the play, then read the rule behind it.</p>
               </div>
             </section>
             <StrategyQuiz rules={rules} />

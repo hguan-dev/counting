@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import {
   DECK_OPTIONS,
   getHouseEdgePercent,
+  matchesPreset,
   PAYOUT_OPTIONS,
   PENETRATION_OPTIONS,
+  RULE_PRESETS,
 } from '../utils/tableRules';
 import { summarizeHistory } from '../utils/sessionHistory';
 
@@ -270,6 +272,22 @@ export default function SettingsDrawer({
               {rulesLocked && ' · changes apply from the next round'}
             </p>
             <div className="rule-field">
+              <span>Casino</span>
+              <div className="pace-options is-pair" role="group" aria-label="Casino rule presets">
+                {RULE_PRESETS.map(preset => (
+                  <button
+                    key={preset.id}
+                    aria-pressed={matchesPreset(rules, preset)}
+                    className={matchesPreset(rules, preset) ? 'is-selected' : ''}
+                    onClick={() => onRulesChange(preset.rules)}
+                  >
+                    <span>{preset.label}</span>
+                    <small>{preset.detail}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="rule-field">
               <span>Decks</span>
               <div className="pace-options is-decks" role="radiogroup" aria-label="Number of decks">
                 {DECK_OPTIONS.map(decks => (
@@ -350,7 +368,7 @@ export default function SettingsDrawer({
             <ul className="rules-list">
               <li><span>Insurance</span><strong>Pays 2:1</strong></li>
               <li><span>Limits</span><strong>$25 – $10,000 · up to 2 spots</strong></li>
-              <li><span>Splits</span><strong>Up to 4 hands · split Aces get one card</strong></li>
+              <li><span>Splits</span><strong>Up to 4 hands · split Aces get one card, no resplit</strong></li>
             </ul>
           </section>
 
