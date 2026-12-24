@@ -18,7 +18,7 @@ const formatChip = value => (
 
 // Break a bankroll into a realistic rack: the first $2,000 as playing chips
 // (blacks, greens, reds, pinks), anything above as $500 / $1,000 checks.
-const breakIntoStacks = (amount) => {
+const breakIntoStacks = (amount, chips) => {
   const counts = {};
   let remaining = Math.max(0, Math.round(amount * 2) / 2);
   const highRoll = Math.max(0, remaining - 2000);
@@ -28,7 +28,7 @@ const breakIntoStacks = (amount) => {
     high -= counts[denomination] * denomination;
   });
   remaining -= highRoll - high;
-  [100, 25, 5, 2.5].forEach((denomination) => {
+  [100, 25, 5, 2.5].filter(denomination => chips.includes(denomination)).forEach((denomination) => {
     counts[denomination] = Math.floor(remaining / denomination + 1e-9);
     remaining -= counts[denomination] * denomination;
   });
@@ -43,8 +43,10 @@ const offerStacks = (amount, denominations) => denominations
   .filter(denomination => denomination <= amount)
   .map(denomination => ({ count: Math.floor(amount / denomination + 1e-9), denomination }));
 
-export default function ChipRack({ amount, canBet = false, onDropChip, onTapChip, denominations = null }) {
-  const stacks = denominations ? offerStacks(amount, denominations) : breakIntoStacks(amount);
+// `chips` limits the rack to the chips a table plays with; what is left over
+// below the smallest of them stays in the bankroll figure.
+export default function ChipRack({ amount, canBet = false, onDropChip, onTapChip, denominations = null, chips = DENOMINATIONS }) {
+  const stacks = denominations ? offerStacks(amount, denominations) : breakIntoStacks(amount, chips);
   const [drag, setDrag] = useState(null);
   const dragRef = useRef(null);
   dragRef.current = drag;

@@ -5,23 +5,27 @@ export const DEFAULT_RULES = {
   doubleAfterSplit: true,
   lateSurrender: true,
   penetration: 0.75,
+  tableMin: 5,
 };
 
-// Rule sets for particular casinos. Penetration is 4.75 of 6 decks, which
-// the 80% option is closest to. Neither lets you split aces again, which is
-// how this table always plays.
+// Rule sets for particular casinos, with the table minimum and a bankroll for
+// one trip: about two standard deviations of a four-hour session on that
+// casino's bet spread, rounded to $5,000. Neither lets you split aces again,
+// which is how this table always plays.
 export const RULE_PRESETS = [
   {
     id: 'ballys',
     label: 'Ballys',
-    detail: 'H17 · LS',
-    rules: { ...DEFAULT_RULES, dealerHitsSoft17: true, lateSurrender: true, penetration: 0.8 },
+    detail: 'H17 · LS · $50 min',
+    bankroll: 15000,
+    rules: { ...DEFAULT_RULES, dealerHitsSoft17: true, lateSurrender: true, penetration: 0.7, tableMin: 50 },
   },
   {
     id: 'rivers',
     label: 'Rivers',
-    detail: 'S17 · no LS',
-    rules: { ...DEFAULT_RULES, dealerHitsSoft17: false, lateSurrender: false, penetration: 0.8 },
+    detail: 'S17 · no LS · $100 min',
+    bankroll: 10000,
+    rules: { ...DEFAULT_RULES, dealerHitsSoft17: false, lateSurrender: false, penetration: 0.7, tableMin: 100 },
   },
 ];
 
@@ -29,6 +33,9 @@ export const matchesPreset = (rules, preset) => (
   Object.keys(preset.rules).every(key => rules[key] === preset.rules[key])
 );
 
+export const findPreset = rules => RULE_PRESETS.find(preset => matchesPreset(rules, preset)) ?? null;
+
+export const TABLE_MIN_OPTIONS = [5, 25, 50, 100];
 export const DECK_OPTIONS = [1, 2, 4, 6, 8];
 export const PENETRATION_OPTIONS = [0.5, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85];
 export const PAYOUT_OPTIONS = [
@@ -49,6 +56,7 @@ export const normalizeRules = (input) => {
     penetration: PENETRATION_OPTIONS.includes(rules.penetration)
       ? rules.penetration
       : DEFAULT_RULES.penetration,
+    tableMin: TABLE_MIN_OPTIONS.includes(rules.tableMin) ? rules.tableMin : DEFAULT_RULES.tableMin,
   };
 };
 
@@ -61,6 +69,7 @@ export const describeRules = (rules) => [
   rules.lateSurrender ? 'LS' : 'no LS',
   `BJ ${formatPayout(rules.blackjackPayout)}`,
   `${Math.round(rules.penetration * 100)}% pen`,
+  `$${rules.tableMin ?? DEFAULT_RULES.tableMin} min`,
 ].join(' · ');
 
 // Base house edge (percent, positive favors the house) for basic strategy

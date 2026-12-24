@@ -12,6 +12,8 @@
 //   rules      h17 or s17 (default h17)
 //   surrender  yes or no (default yes)
 //   rsa        yes if split aces may be split again (default no)
+//   pen        share of the six decks dealt before the shuffle (default 0.79,
+//              which is 4.75 decks)
 //   bankroll   dollars (default 60000)
 //   min, max   table limits per spot (default 50 and 5000)
 //   ror        risk-of-ruin targets (default 0.05,0.02,0.01)
@@ -39,6 +41,7 @@ const args = Object.fromEntries(process.argv.slice(2).map(a => a.split('=')));
 const h17 = (args.rules || 'h17') !== 's17';
 const surrender = (args.surrender || 'yes') !== 'no';
 const rsa = args.rsa === 'yes';
+const cutCards = args.pen ? Math.round(312 * Number(args.pen)) : 247;
 const bankroll = Number(args.bankroll) || 60000;
 const minBet = Number(args.min) || 50;
 const maxBet = Number(args.max) || 5000;
@@ -47,7 +50,7 @@ const targets = (args.ror || '0.05,0.02,0.01').split(',').map(Number);
 // The suffix names the strategy tables the cache was built from. Change it
 // whenever src/utils/strategyTables.js changes, so stale results are not reused.
 const name = `${h17 ? 'h17' : 's17'}-${surrender ? 'ls' : 'nols'}-expanded`;
-const statsName = `${name}-${rsa ? 'rsa' : 'nrsa'}`;
+const statsName = `${name}-${rsa ? 'rsa' : 'nrsa'}${cutCards === 247 ? '' : `-cut${cutCards}`}`;
 
 mkdirSync(`${DIR}.cache`, { recursive: true });
 const tableFile = `.cache/table-${name}.json`;
@@ -68,7 +71,7 @@ const cache = existsSync(cacheFile) ? JSON.parse(readFileSync(cacheFile, 'utf8')
       seed++;
       if (cache[key]) continue;
       process.stderr.write(`simulating leave ${exitAt}, two spots from ${twoFrom}\n`);
-      cache[key] = await runStats(table, { rounds, exitAt, twoFrom, rsa, seed });
+      cache[key] = await runStats(table, { rounds, exitAt, twoFrom, rsa, cutCards, seed });
       writeFileSync(cacheFile, JSON.stringify(cache));
     }
   }
@@ -125,7 +128,7 @@ const structure = (exitAt, twoFrom) => {
 const fmt = e => `EV $${e.evHour.toFixed(0)}/hr  SD $${e.sdHour.toFixed(0)}  RoR ${(100 * e.ror).toFixed(2)}%  N0 ${e.n0Hours.toFixed(1)} hrs`;
 const betsLine = (st, bets) => st.rows.map((row, i) => (row.f ? `${row.tc}:${row.tc >= st.twoFrom ? '2x' : ''}${bets[i]}` : null)).filter(Boolean).join('  ');
 
-console.log(`6 decks ${h17 ? 'H17' : 'S17'} DAS RSA ${surrender ? 'late surrender' : 'no surrender'}, 4.75 decks dealt  |  bankroll $${bankroll}  min $${minBet}  max $${maxBet}  |  ${rounds / 1e6}M rounds per structure`);
+console.log(`6 decks ${h17 ? 'H17' : 'S17'} DAS ${rsa ? 'RSA' : 'NRSA'} ${surrender ? 'late surrender' : 'no surrender'}, ${(cutCards / 52).toFixed(2)} decks dealt  |  bankroll $${bankroll}  min $${minBet}  max $${maxBet}  |  ${rounds / 1e6}M rounds per structure`);
 console.log('\nBest EV per hour at each risk of ruin:');
 console.log(`leave at  two from   rounds/hr  ${targets.map(t => `@${100 * t}%`.padStart(8)).join('')}`);
 for (const exitAt of EXITS) {
@@ -166,7 +169,7 @@ if (args.verify) {
   if (!pick) throw new Error(`verify needs a target from ror= that is reachable: ${args.verify}`);
   const hours = Number(args.hours) || 3000; const paths = Number(args.paths) || 12000;
   const started = Date.now();
-  const res = await runPaths(table, { exitAt: ve, twoFrom: vt, bets: pick.bets, bankroll, hours, paths, rsa, time: TIME, seed: 77 });
+  const res = await runPaths(table, { exitAt: ve, twoFrom: vt, bets: pick.bets, bankroll, hours, paths, rsa, cutCards, time: TIME, seed: 77 });
   const n = res.results.length;
   const ruined = res.results.filter(r => r[2]).length;
   const meanHour = res.hourSum / res.hourN; const sdHour = Math.sqrt(res.hourSq / res.hourN - meanHour * meanHour);

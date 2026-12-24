@@ -6,6 +6,7 @@ import {
   PAYOUT_OPTIONS,
   PENETRATION_OPTIONS,
   RULE_PRESETS,
+  TABLE_MIN_OPTIONS,
 } from '../utils/tableRules';
 import { summarizeHistory } from '../utils/sessionHistory';
 
@@ -56,6 +57,7 @@ export default function SettingsDrawer({
   onAiSeatCountChange,
   rules,
   onRulesChange,
+  onPresetSelect,
   rulesLocked = false,
   sessionStatus,
   onResetSession,
@@ -279,10 +281,28 @@ export default function SettingsDrawer({
                     key={preset.id}
                     aria-pressed={matchesPreset(rules, preset)}
                     className={matchesPreset(rules, preset) ? 'is-selected' : ''}
-                    onClick={() => onRulesChange(preset.rules)}
+                    onClick={() => (onPresetSelect ? onPresetSelect(preset) : onRulesChange(preset.rules))}
+                    disabled={rulesLocked}
                   >
                     <span>{preset.label}</span>
                     <small>{preset.detail}</small>
+                    <small>${preset.bankroll.toLocaleString()} trip bankroll</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="rule-field">
+              <span>Table minimum</span>
+              <div className="pace-options is-decks" role="radiogroup" aria-label="Table minimum">
+                {TABLE_MIN_OPTIONS.map(tableMin => (
+                  <button
+                    key={tableMin}
+                    role="radio"
+                    aria-checked={rules.tableMin === tableMin}
+                    className={rules.tableMin === tableMin ? 'is-selected' : ''}
+                    onClick={() => onRulesChange({ tableMin })}
+                  >
+                    <span>${tableMin}</span>
                   </button>
                 ))}
               </div>
@@ -367,7 +387,7 @@ export default function SettingsDrawer({
             />
             <ul className="rules-list">
               <li><span>Insurance</span><strong>Pays 2:1</strong></li>
-              <li><span>Limits</span><strong>$25 – $10,000 · up to 2 spots</strong></li>
+              <li><span>Limits</span><strong>${rules.tableMin} – $10,000 in ${rules.tableMin >= 25 ? '25' : '2.50'} steps · up to 2 spots</strong></li>
               <li><span>Splits</span><strong>Up to 4 hands · split Aces get one card, no resplit</strong></li>
             </ul>
           </section>

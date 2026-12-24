@@ -57,15 +57,18 @@ const pairName = value => (value === 11 ? 'A,A' : `${value},${value}`);
  * it; otherwise the true count stands in for its sign.
  *
  * A hand is checked for surrender first, then for a split, then played as
- * its soft or hard total. `double` is returned whatever the number of cards:
- * a caller that cannot double plays soft 18 and up as a stand and anything
- * else as a hit.
+ * its soft or hard total. Pass `allowSplit: false` for a pair that cannot be
+ * split again, and `allowDouble: false` for a hand that cannot double (three
+ * cards, or a split hand without double after split): it then plays soft 18
+ * and up as a stand and anything else as a hit.
  */
 export const getDetailedPlay = (
   pCards,
   dUpCard,
   tc,
   {
+    allowDouble = true,
+    allowSplit = true,
     allowSurrender = true,
     ignoreDeviations = false,
     rules = null,
@@ -97,7 +100,8 @@ export const getDetailedPlay = (
     return applies ? cell.index.action : cell.base;
   };
 
-  const finish = (action, label) => {
+  const finish = (wanted, label) => {
+    const action = wanted === 'double' && !allowDouble ? (p >= 18 ? 'stand' : 'hit') : wanted;
     const last = fired[fired.length - 1];
     const sentences = fired.slice(0, last && last.label === label ? -1 : fired.length)
       .map(entry => `${entry.label} ${versus}: ${entry.text.charAt(0).toLowerCase()}${entry.text.slice(1)}.`);
@@ -106,8 +110,9 @@ export const getDetailedPlay = (
       const instead = basicVerb ? ` (basic strategy ${basicVerb === 'hit' ? 'hits' : `${basicVerb}s`})` : '';
       sentences.push(`${label} ${versus}: ${last.text.charAt(0).toLowerCase()}${last.text.slice(1)}${instead}.`);
     } else {
-      sentences.push(`${label} ${versus}: ${action}.`);
+      sentences.push(`${label} ${versus}: ${wanted}.`);
     }
+    if (action !== wanted) sentences.push(`Double is not available, so ${action}.`);
     pending.forEach(text => sentences.push(`${text}.`));
     return { action, rule: sentences.join(' '), type: fired.length > 0 ? DEVIATION : BASIC };
   };
@@ -124,7 +129,7 @@ export const getDetailedPlay = (
     }
   }
 
-  if (isPair) {
+  if (isPair && allowSplit) {
     const label = pairName(pairValue);
     if (read(cellAt(tables.pairs, pairValue, d), label, 'No split') === 'split') {
       return finish('split', label);

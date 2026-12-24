@@ -12,6 +12,9 @@ export const SPREAD_TRUE_COUNTS = Array.from(
 // extra variance from doubles, splits, and 3:2 blackjacks.
 export const HAND_VARIANCE = 1.33;
 
+// Covariance between two spots played in the same round, in units of bet².
+export const TWO_SPOT_COVARIANCE = 0.5;
+
 export const HANDS_PER_HOUR_BY_SEATS = { 0: 200, 2: 130, 4: 85 };
 
 export const DEFAULT_BET_SPREAD = {
@@ -30,8 +33,16 @@ export const normalizeBetSpread = (input) => {
       ? Math.min(TABLE_MAX_BET, Math.round(raw / BET_UNIT) * BET_UNIT)
       : DEFAULT_BET_SPREAD[String(trueCount)];
   });
+  // Optional: the lowest true count played on two spots. Bets are per spot.
+  const twoFrom = input?.twoFrom;
+  if (Number.isInteger(twoFrom) && twoFrom >= SPREAD_MIN_TC && twoFrom <= SPREAD_MAX_TC) spread.twoFrom = twoFrom;
   return spread;
 };
+
+/** Spots the spread plays at a true count: two from `twoFrom` up, otherwise one. */
+export const getSpreadSpots = (spread, trueCount) => (
+  Number.isInteger(spread?.twoFrom) && clampTrueCount(trueCount) >= spread.twoFrom ? 2 : 1
+);
 
 export const getSpreadBet = (spread, trueCount) => (
   spread[String(clampTrueCount(trueCount))] ?? BET_UNIT
@@ -96,13 +107,16 @@ export const evaluateBetSpread = ({
     const probability = distribution[String(tc)];
     const bet = spread[String(tc)] ?? 0;
     const edgePercent = getPlayerEdgePercent(rules, representativeTrueCount(tc));
-    const ev = bet * edgePercent / 100;
-    const variance = bet * bet * HAND_VARIANCE;
+    const spots = getSpreadSpots(spread, tc);
+    const ev = spots * bet * edgePercent / 100;
+    const variance = spots === 2
+      ? 2 * bet * bet * (HAND_VARIANCE + TWO_SPOT_COVARIANCE)
+      : bet * bet * HAND_VARIANCE;
     evPerHand += probability * ev;
     variancePerHand += probability * variance;
-    averageBet += probability * bet;
+    averageBet += probability * bet * spots;
     if (bet === 0) handsSatOut += probability;
-    return { bet, edgePercent, ev, probability, trueCount: tc };
+    return { bet, edgePercent, ev, probability, spots, trueCount: tc };
   });
 
   const evPerHour = evPerHand * handsPerHour;

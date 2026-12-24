@@ -12,7 +12,9 @@ import {
   randomBetSpread,
   SPREAD_MAX_TC,
   SPREAD_MIN_TC,
+  SPREAD_TRUE_COUNTS,
 } from '../utils/betSpread';
+import { CASINO_SPREADS } from '../utils/spreadPresets';
 import { describeRules, getHouseEdgePercent } from '../utils/tableRules';
 import { getEdgePerTrueCount, getPlayerEdgePercent } from '../utils/advantageCurve';
 
@@ -29,9 +31,14 @@ export default function BetSpreadLab({
   spread,
   onSpreadChange,
 }) {
-  // Practice bankrolls are tiny; default the model to a realistic counting roll.
-  const [labBankroll, setLabBankroll] = useState(() => Math.max(10000, Math.round(bankroll)));
-  const [handsPerHour, setHandsPerHour] = useState(() => HANDS_PER_HOUR_BY_SEATS[aiSeatCount] ?? 130);
+  // A casino sheet opens on the bankroll and pace it was sized for. Otherwise
+  // practice bankrolls are tiny, so default to a realistic counting roll.
+  const [openedOn] = useState(() => CASINO_SPREADS.find(sheet => (
+    SPREAD_TRUE_COUNTS.every(tc => spread[String(tc)] === sheet.spread[String(tc)])
+    && (spread.twoFrom ?? null) === (sheet.spread.twoFrom ?? null)
+  )) ?? null);
+  const [labBankroll, setLabBankroll] = useState(() => openedOn?.bankroll ?? Math.max(10000, Math.round(bankroll)));
+  const [handsPerHour, setHandsPerHour] = useState(() => openedOn?.handsPerHour ?? HANDS_PER_HOUR_BY_SEATS[aiSeatCount] ?? 130);
   const [maxBet, setMaxBet] = useState(300);
   const [sitOut, setSitOut] = useState(false);
 
@@ -50,25 +57,43 @@ export default function BetSpreadLab({
     return null;
   })();
   const breakEvenLabel = breakEvenTc === null ? '> +8' : `${breakEvenTc >= 0 ? '+' : ''}${breakEvenTc.toFixed(1)}`;
-  const maxSpreadBet = Math.max(...Object.values(spread));
-  const minSpreadBet = Math.min(...Object.values(spread).filter(bet => bet > 0), BET_UNIT);
+  const bets = SPREAD_TRUE_COUNTS.map(tc => spread[String(tc)] ?? 0);
+  const maxSpreadBet = Math.max(...bets);
+  const minSpreadBet = Math.min(...bets.filter(bet => bet > 0), BET_UNIT);
 
   const updateBet = (tc, value) => {
     onSpreadChange(normalizeBetSpread({ ...spread, [String(tc)]: value }));
   };
 
+  // A new ramp keeps the two-spot setting already chosen.
+  const withSpots = ramp => normalizeBetSpread({ ...ramp, twoFrom: spread.twoFrom });
+
+  const updateTwoFrom = (value) => {
+    onSpreadChange(normalizeBetSpread({ ...spread, twoFrom: value === '' ? null : Number(value) }));
+  };
+
+  const applyCasino = (sheet) => {
+    onSpreadChange(normalizeBetSpread(sheet.spread));
+    setLabBankroll(sheet.bankroll);
+    setHandsPerHour(sheet.handsPerHour);
+  };
+  const isCasinoSheet = sheet => (
+    SPREAD_TRUE_COUNTS.every(tc => spread[String(tc)] === sheet.spread[String(tc)])
+    && (spread.twoFrom ?? null) === (sheet.spread.twoFrom ?? null)
+  );
+
   const applyOptimized = () => {
-    onSpreadChange(optimizeBetSpread({ maxBet, rules, sitOutBelow: sitOut ? -1 : null }));
+    onSpreadChange(withSpots(optimizeBetSpread({ maxBet, rules, sitOutBelow: sitOut ? -1 : null })));
   };
 
   const applySharpe = () => {
-    onSpreadChange(optimizeSharpeSpread({ maxBet, rules, sitOutBelow: sitOut ? -1 : null }));
+    onSpreadChange(withSpots(optimizeSharpeSpread({ maxBet, rules, sitOutBelow: sitOut ? -1 : null })));
   };
 
   const sharpe = getSpreadSharpe(spread, rules);
 
   const applyRandom = () => {
-    onSpreadChange(randomBetSpread({ maxBet, sitOutBelow: sitOut ? -1 : null }));
+    onSpreadChange(withSpots(randomBetSpread({ maxBet, sitOutBelow: sitOut ? -1 : null })));
   };
 
   return (
@@ -89,6 +114,23 @@ export default function BetSpreadLab({
         <div>
           <span>Break-even</span>
           <strong>TC {breakEvenLabel}</strong>
+        </div>
+      </section>
+
+      <section className="spread-casinos" aria-label="Casino sheets">
+        <span>Casino sheets</span>
+        <div className="spread-casino-options">
+          {CASINO_SPREADS.map(sheet => (
+            <button
+              key={sheet.id}
+              className={isCasinoSheet(sheet) ? 'is-selected' : ''}
+              aria-pressed={isCasinoSheet(sheet)}
+              onClick={() => applyCasino(sheet)}
+            >
+              <b>{sheet.label}</b>
+              <small>{sheet.detail}</small>
+            </button>
+          ))}
         </div>
       </section>
 
@@ -124,6 +166,15 @@ export default function BetSpreadLab({
             onCommit={setMaxBet}
             clamp={amount => Math.min(TABLE_MAX_BET, Math.max(BET_UNIT, Math.round(amount / BET_UNIT) * BET_UNIT))}
           />
+        </label>
+        <label>
+          <span>Two spots from</span>
+          <select value={spread.twoFrom ?? ''} onChange={event => updateTwoFrom(event.target.value)}>
+            <option value="">One spot always</option>
+            {SPREAD_TRUE_COUNTS.filter(tc => tc >= 0).map(tc => (
+              <option key={tc} value={tc}>TC {tc > 0 ? `+${tc}` : tc} and up</option>
+            ))}
+          </select>
         </label>
       </section>
 
@@ -183,8 +234,9 @@ export default function BetSpreadLab({
               <th>True count</th>
               <th>Frequency</th>
               <th>Your edge</th>
-              <th>Bet</th>
-              <th>EV / hand</th>
+              <th>Bet per spot</th>
+              <th>Spots</th>
+              <th>EV / round</th>
             </tr>
           </thead>
           <tbody>
@@ -212,6 +264,7 @@ export default function BetSpreadLab({
                     />
                   </span>
                 </td>
+                <td>{row.bet === 0 ? '—' : row.spots === 2 ? '2 spots' : '1 spot'}</td>
                 <td className={row.ev >= 0 ? 'is-positive' : 'is-negative'}>
                   {row.bet === 0 ? 'sit out' : `${row.ev >= 0 ? '+' : '−'}$${Math.abs(row.ev).toFixed(2)}`}
                 </td>
@@ -222,7 +275,7 @@ export default function BetSpreadLab({
       </div>
 
       <p className="spread-note">
-        The frequency column comes from the count math for {rules.decks} deck{rules.decks === 1 ? '' : 's'} at {Math.round(rules.penetration * 100)}% penetration — deeper cuts and fewer decks put more hands in the high counts. The edge column is computed by the same EV engine that grades your play: it re-evaluates every starting hand for these rules at each true count (with count-aware play, naturals paid at {rules.blackjackPayout === 1.2 ? '6:5' : '3:2'}), anchored at TC 0 to the published {houseEdge.toFixed(2)}% house edge. Risk of ruin assumes no stop-loss and no bankroll growth. The max Sharpe ramp maximizes EV per unit of standard deviation between $25 and your max bet, which also makes it the ramp that earns the most at any fixed risk of ruin. The bet-sizing guard at the table uses this exact spread. Wagers you enter here are rounded to $25 units.
+        The frequency column comes from the count math for {rules.decks} deck{rules.decks === 1 ? '' : 's'} at {Math.round(rules.penetration * 100)}% penetration — deeper cuts and fewer decks put more hands in the high counts. The edge column is computed by the same EV engine that grades your play: it re-evaluates every starting hand for these rules at each true count (with count-aware play, naturals paid at {rules.blackjackPayout === 1.2 ? '6:5' : '3:2'}), anchored at TC 0 to the published {houseEdge.toFixed(2)}% house edge. Risk of ruin assumes no stop-loss and no bankroll growth. The max Sharpe ramp maximizes EV per unit of standard deviation between $25 and your max bet, which also makes it the ramp that earns the most at any fixed risk of ruin. Two spots are modelled as two bets in one round with a covariance of 0.5, and the extra cards and time they take are not counted. The casino sheets come from the card-by-card simulator on a $60,000 bankroll at 5% risk of ruin, leaving the table at true −2 or lower. The bet-sizing guard at the table uses this exact spread, including the number of spots. Wagers you enter here are rounded to $25 units.
       </p>
     </div>
   );

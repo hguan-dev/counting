@@ -171,6 +171,19 @@ describe('complete six-deck H17 Hi-Lo deviations', () => {
     expect(play(['A', 8], 6, -4, basic)).toBe('double');
   });
 
+  test('a hand that cannot double or split plays the next best thing', () => {
+    expect(play([5, 6], 6, 0, { allowDouble: false })).toBe('hit');
+    expect(play(['A', 7], 5, 0, { allowDouble: false })).toBe('stand');
+    expect(play(['A', 6], 5, 0, { allowDouble: false })).toBe('hit');
+    expect(play(['A', 8], 5, 2, { allowDouble: false })).toBe('stand');
+    expect(play([5, 3], 6, 3, { allowDouble: false })).toBe('hit');
+    expect(play([8, 8], 10, 0, { allowSplit: false, allowSurrender: false, runningCount: 1 })).toBe('stand');
+    expect(play([8, 8], 6, 0, { allowSplit: false })).toBe('stand');
+    expect(play([2, 2], 5, 0, { allowSplit: false })).toBe('hit');
+    const evaluation = getDetailedPlay([card(5), card(6)], card(6), 0, { allowDouble: false });
+    expect(evaluation.rule).toBe('Hard 11 vs 6: double. Double is not available, so hit.');
+  });
+
   test('names the index in the rule text', () => {
     const evaluation = getDetailedPlay([card(10), card(6)], card(7), 8, { allowSurrender: false });
     expect(evaluation.type).toBe('Hi-Lo Deviation');

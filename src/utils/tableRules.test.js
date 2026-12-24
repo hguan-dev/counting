@@ -6,14 +6,16 @@ describe('casino rule presets', () => {
 
   test('Ballys is six-deck H17 with DAS and late surrender', () => {
     expect(preset('ballys').rules).toMatchObject({
-      blackjackPayout: 1.5, dealerHitsSoft17: true, decks: 6, doubleAfterSplit: true, lateSurrender: true,
+      blackjackPayout: 1.5, dealerHitsSoft17: true, decks: 6, doubleAfterSplit: true, lateSurrender: true, penetration: 0.7, tableMin: 50,
     });
+    expect(preset('ballys').bankroll).toBeGreaterThanOrEqual(50 * 100);
   });
 
   test('Rivers is six-deck S17 with DAS and no surrender', () => {
     expect(preset('rivers').rules).toMatchObject({
-      blackjackPayout: 1.5, dealerHitsSoft17: false, decks: 6, doubleAfterSplit: true, lateSurrender: false,
+      blackjackPayout: 1.5, dealerHitsSoft17: false, decks: 6, doubleAfterSplit: true, lateSurrender: false, penetration: 0.7, tableMin: 100,
     });
+    expect(preset('rivers').bankroll).toBeGreaterThanOrEqual(100 * 100);
   });
 
   test('a preset survives normalizing and is recognized afterwards', () => {

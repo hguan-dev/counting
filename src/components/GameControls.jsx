@@ -7,6 +7,7 @@ export default function GameControls({
   setSpotBet,
   numHands,
   setNumHands,
+  limits = { max: 10000, min: 5, step: 2.5 },
   onDeal,
   onHit,
   onStand,
@@ -80,10 +81,10 @@ export default function GameControls({
                   aria-label={`Spot ${spotIndex + 1} wager amount`}
                   value={spotBets[spotIndex]}
                   onCommit={amount => setSpotBet(spotIndex, amount)}
-                  clamp={amount => Math.min(10000, Math.max(5, Math.round(amount * 2) / 2))}
-                  step="5"
-                  min="5"
-                  max="10000"
+                  clamp={amount => Math.min(limits.max, Math.max(limits.min, Math.round(amount / limits.step) * limits.step))}
+                  step={Math.max(5, limits.step)}
+                  min={limits.min}
+                  max={limits.max}
                 />
               </span>
             </label>

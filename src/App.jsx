@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { Shoe } from './models/Shoe';
 import { calculateTotal, getDetailedPlay } from './utils/strategyEngine';
 import {
@@ -28,9 +28,10 @@ import ChipRack from './components/ChipRack';
 import NumberField from './components/NumberField';
 import useTableSounds from './hooks/useTableSounds';
 import { getKeyboardCommand } from './utils/keyboardShortcuts';
-import { BET_UNIT, isValidTableWager, TABLE_MAX_BET, TABLE_MIN_BET } from './utils/betSizing';
-import { DEFAULT_RULES, normalizeRules } from './utils/tableRules';
-import { getSpreadBet, normalizeBetSpread } from './utils/betSpread';
+import { BET_UNIT, clampWager, getTableLimits, isValidTableWager } from './utils/betSizing';
+import { DEFAULT_RULES, findPreset, normalizeRules } from './utils/tableRules';
+import { getSpreadBet, getSpreadSpots, normalizeBetSpread } from './utils/betSpread';
+import { getCasinoSpread } from './utils/spreadPresets';
 import {
   calculateRealizedPnl,
   getUnresolvedHandWager,
@@ -98,6 +99,8 @@ export default function App({ renderGameSwitch = null }) {
   const strategyStatsRef = useRef({ decisions: 0, mistakes: 0 });
   const sessionStartedRef = useRef(null);
   const [rules, setRules] = useState(() => normalizeRules(restored?.rules));
+  const limits = useMemo(() => getTableLimits(rules), [rules]);
+  const startingWager = Math.max(BET_UNIT, limits.min);
   const [betSpread, setBetSpread] = useState(() => normalizeBetSpread(restored?.betSpread));
   const [bankroll, setBankroll] = useState(() => (
     Number.isFinite(restored?.bankroll) && restored.bankroll >= 0 ? restored.bankroll : STARTING_BANKROLL
@@ -111,6 +114,13 @@ export default function App({ renderGameSwitch = null }) {
       : [25, 25]
   ));
   const [numHands, setNumHands] = useState(() => (restored?.numHands === 2 ? 2 : 1));
+
+  // Keep the wagers legal when the table minimum changes.
+  useEffect(() => {
+    setSpotBets(current => (
+      current.every(bet => isValidTableWager(bet, limits)) ? current : current.map(bet => clampWager(bet, limits))
+    ));
+  }, [limits]);
   const [showReload, setShowReload] = useState(false);
   const [showSession, setShowSession] = useState(false);
   const [reloadAmount, setReloadAmount] = useState(() => (
@@ -277,6 +287,20 @@ export default function App({ renderGameSwitch = null }) {
 
   useEffect(() => () => window.clearTimeout(noticeTimerRef.current), []);
 
+  // A casino preset sets the table rules and brings the bankroll up to that
+  // casino's trip bankroll, counted as a buy-in so the session P&L holds.
+  const applyPreset = (preset) => {
+    setRules(current => normalizeRules({ ...current, ...preset.rules }));
+    const sheet = getCasinoSpread(preset.id, aiSeatCount > 0);
+    if (sheet) setBetSpread(normalizeBetSpread(sheet.spread));
+    const topUp = preset.bankroll - bankroll;
+    if (topUp <= 0) return;
+    setBankroll(preset.bankroll);
+    setTotalBuyIns(current => current + topUp);
+    playSound('chips');
+    loggerRef.current.log('RELOAD', `${preset.label} trip bankroll: added $${topUp} to reach $${preset.bankroll}.`);
+  };
+
   const addToBankroll = (amountOverride) => {
     const amount = Number(amountOverride ?? reloadAmount);
     if (!Number.isFinite(amount) || amount <= 0) return;
@@ -301,7 +325,7 @@ export default function App({ renderGameSwitch = null }) {
     if (spotIndex < 0 || spotIndex >= numHands) return;
     const otherWagers = spotBets.slice(0, numHands).reduce((sum, bet, index) => sum + (index === spotIndex ? 0 : bet), 0);
     const currentBet = spotBets[spotIndex] || 0;
-    const nextBet = Math.min(TABLE_MAX_BET, currentBet + denomination);
+    const nextBet = Math.min(limits.max, currentBet + denomination);
     if (otherWagers + nextBet > bankroll) {
       showNotice(`Not enough in your bankroll for a $${nextBet.toLocaleString()} wager.`);
       return;
@@ -313,7 +337,7 @@ export default function App({ renderGameSwitch = null }) {
   const removeChipFromBet = (denomination, spotIndex = 0) => {
     if (gameState !== 'betting') return;
     const currentBet = spotBets[spotIndex] || 0;
-    const nextBet = Math.max(TABLE_MIN_BET, Math.round((currentBet - denomination) * 2) / 2);
+    const nextBet = Math.max(limits.min, Math.round((currentBet - denomination) * 2) / 2);
     if (nextBet === currentBet) return;
     playSound('chips');
     updateSpotBet(spotIndex, nextBet);
@@ -323,7 +347,7 @@ export default function App({ renderGameSwitch = null }) {
     const safeCount = count === 2 ? 2 : 1;
     setNumHands(safeCount);
     setSpotBets(current => (
-      safeCount === 2 && current.length < 2 ? [current[0] || 25, current[0] || 25] : current
+      safeCount === 2 && current.length < 2 ? [current[0] || startingWager, current[0] || startingWager] : current
     ));
   };
 
@@ -419,8 +443,8 @@ export default function App({ renderGameSwitch = null }) {
       ? betsOverride.slice(0, numHands)
       : spotBets.slice(0, numHands);
     const totalWager = activeBets.reduce((sum, bet) => sum + bet, 0);
-    if (activeBets.some(bet => !isValidTableWager(bet))) {
-      showNotice('Each spot needs a wager from $5 to $10,000.');
+    if (activeBets.some(bet => !isValidTableWager(bet, limits))) {
+      showNotice(`Each spot needs a wager from $${limits.min} to $${limits.max.toLocaleString()} in $${limits.step} steps.`);
       return;
     }
     if (bankroll < totalWager) {
@@ -433,8 +457,10 @@ export default function App({ renderGameSwitch = null }) {
     }
 
     const sizingTrueCount = shoeRef.current.needsShuffle() ? 0 : shoeRef.current.trueCount;
-    const recommendedWager = Math.max(BET_UNIT, getSpreadBet(betSpread, sizingTrueCount));
-    const hasSizingMistake = activeBets.some(bet => bet !== recommendedWager);
+    const recommendedWager = Math.max(BET_UNIT, limits.min, getSpreadBet(betSpread, sizingTrueCount));
+    // The spot count is graded only when the spread says where to play two.
+    const recommendedSpots = Number.isInteger(betSpread.twoFrom) ? getSpreadSpots(betSpread, sizingTrueCount) : numHands;
+    const hasSizingMistake = activeBets.some(bet => bet !== recommendedWager) || recommendedSpots !== numHands;
     if (warnBetSizing && !skipBetWarning) {
       if (hasSizingMistake && showStrategyPopups) {
         setStrategyDecisions(current => current + 1);
@@ -443,10 +469,11 @@ export default function App({ renderGameSwitch = null }) {
           bets: activeBets,
           category: 'Bet sizing',
           intended: 'deal',
-          optimal: `$${recommendedWager} per spot`,
+          optimal: `$${recommendedWager} on ${recommendedSpots === 2 ? 'each of two spots' : 'one spot'}`,
           recommendedWager,
+          recommendedSpots,
           revealHint: true,
-          rule: `At true count ${sizingTrueCount >= 0 ? '+' : ''}${sizingTrueCount}, your bet spread calls for $${recommendedWager} on each active spot. Edit the spread in the Study Guide → Bet spread.`,
+          rule: `At true count ${sizingTrueCount >= 0 ? '+' : ''}${sizingTrueCount}, your bet spread calls for $${recommendedWager} on ${recommendedSpots === 2 ? 'each of two spots' : 'one spot'}. Edit the spread in the Study Guide → Bet spread.`,
           type: 'betSizing',
         });
         return;
@@ -490,7 +517,7 @@ export default function App({ renderGameSwitch = null }) {
       shoeRef.current.visibleRunningCount += c1.countValue + c2.countValue;
       return {
         ...seat,
-        bet: AI_BET_OPTIONS[Math.floor(Math.random() * AI_BET_OPTIONS.length)],
+        bet: Math.max(limits.min, AI_BET_OPTIONS[Math.floor(Math.random() * AI_BET_OPTIONS.length)]),
         cards: [c1, c2],
         outcome: null,
         status: 'waiting',
@@ -1055,6 +1082,22 @@ export default function App({ renderGameSwitch = null }) {
     return undefined;
   };
 
+  // The best play among the ones this hand can actually make: no double on
+  // three cards or on a split hand without double after split, and no split
+  // once the spot is at four hands.
+  const evaluateHand = hand => getDetailedPlay(
+    hand.cards,
+    dealerHand[0],
+    shoeRef.current.trueCount,
+    {
+      allowDouble: hand.cards.length === 2 && (rules.doubleAfterSplit || !hand.isSplitHand),
+      allowSplit: (playerSpots[activeSpotIndex]?.subHands.length ?? 1) < 4 && canSplitHand(hand),
+      allowSurrender: rules.lateSurrender && canSurrenderHand(hand),
+      rules,
+      runningCount: shoeRef.current.visibleRunningCount,
+    },
+  );
+
   const handleAction = (actionType) => {
     // The strategy check doesn't block shortcut keys, so ignore plays while it is open.
     if (cardInFlightRef.current || pendingAction) return;
@@ -1064,18 +1107,8 @@ export default function App({ renderGameSwitch = null }) {
 
     // Every decision is graded for accuracy; the guard only decides whether
     // a mistake interrupts you.
-    const evaluation = getDetailedPlay(
-      curHand.cards,
-      dealerHand[0],
-      shoeRef.current.trueCount,
-      {
-        allowSurrender: rules.lateSurrender && canSurrenderHand(curHand),
-        rules,
-        runningCount: shoeRef.current.visibleRunningCount,
-      },
-    );
-    let optimal = evaluation.action;
-    if (optimal === 'double' && curHand.cards.length > 2) optimal = calculateTotal(curHand.cards) >= 18 ? 'stand' : 'hit';
+    const evaluation = evaluateHand(curHand);
+    const optimal = evaluation.action;
     const strategyAction = actionType === 'doubleFaceDown' ? 'double' : actionType;
     const isMistake = strategyAction !== optimal;
 
@@ -1108,9 +1141,8 @@ export default function App({ renderGameSwitch = null }) {
       if (proceed) {
         deal(action.bets, { skipBetWarning: true });
       } else {
-        setSpotBets(current => current.map((bet, index) => (
-          index < numHands ? action.recommendedWager : bet
-        )));
+        setNumHands(action.recommendedSpots === 2 ? 2 : 1);
+        setSpotBets([action.recommendedWager, action.recommendedWager]);
       }
       return;
     }
@@ -1137,21 +1169,7 @@ export default function App({ renderGameSwitch = null }) {
     if (gameState !== 'playing' || !hand || !dealerHand[0] || hintedAction) {
       return;
     }
-    const evaluation = getDetailedPlay(
-      hand.cards,
-      dealerHand[0],
-      shoeRef.current.trueCount,
-      {
-        allowSurrender: rules.lateSurrender && canSurrenderHand(hand),
-        rules,
-        runningCount: shoeRef.current.visibleRunningCount,
-      },
-    );
-    let recommendedAction = evaluation.action;
-    if (recommendedAction === 'double' && hand.cards.length > 2) {
-      recommendedAction = calculateTotal(hand.cards) >= 18 ? 'stand' : 'hit';
-    }
-    setHintedAction(recommendedAction);
+    setHintedAction(evaluateHand(hand).action);
     if (decisionGradedRef.current) return;
     setStrategyDecisions(current => current + 1);
     setStrategyMistakes(current => current + 1);
@@ -1220,8 +1238,10 @@ export default function App({ renderGameSwitch = null }) {
       setHistory(current => [...current, record].slice(-40));
     }
     sessionStartedRef.current = Date.now();
-    setBankroll(STARTING_BANKROLL);
-    setTotalBuyIns(0);
+    // At a casino preset the session starts on that casino's trip bankroll.
+    const tripBankroll = findPreset(rules)?.bankroll ?? STARTING_BANKROLL;
+    setBankroll(tripBankroll);
+    setTotalBuyIns(tripBankroll - STARTING_BANKROLL);
     setSessionHands([]);
     setStrategyDecisions(0);
     setStrategyMistakes(0);
@@ -1524,6 +1544,7 @@ export default function App({ renderGameSwitch = null }) {
           onAiSeatCountChange={setAiSeatCount}
           rules={rules}
           onRulesChange={changes => setRules(current => normalizeRules({ ...current, ...changes }))}
+          onPresetSelect={applyPreset}
           rulesLocked={!['betting', 'resolved'].includes(gameState)}
           sessionStatus={{
             accuracyRate,
@@ -1695,6 +1716,7 @@ export default function App({ renderGameSwitch = null }) {
           canBet={gameState === 'betting'}
           onDropChip={addChipToBet}
           onTapChip={denomination => addChipToBet(denomination, 0)}
+          chips={limits.chips}
         />
         <svg className="table-rule-arc" viewBox="0 0 900 170" aria-hidden="true">
           <defs>
@@ -1874,6 +1896,7 @@ export default function App({ renderGameSwitch = null }) {
           setSpotBet={updateSpotBet}
           numHands={numHands}
           setNumHands={updateSpotCount}
+          limits={limits}
           onDeal={deal}
           onHit={() => handleAction('hit')}
           onStand={() => handleAction('stand')}
